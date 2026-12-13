@@ -139,11 +139,48 @@
       font-size: 1rem;
     }
 
-    .hint {
-      margin: 0.85rem 0 0;
+    .docs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .docs { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .docs { grid-template-columns: 1fr; }
+    }
+
+    .docs article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.9rem 1rem 1rem;
+      box-shadow: 0 1px 2px rgba(28, 25, 21, 0.04);
+    }
+
+    .docs h2 {
+      margin: 0 0 0.45rem;
+      color: var(--ink);
+    }
+
+    .docs p {
+      margin: 0;
       color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.45;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .docs code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      color: var(--ink);
+      background: var(--paper);
+      border-radius: 4px;
+      padding: 0.05rem 0.28rem;
     }
   </style>
 </head>
@@ -179,7 +216,32 @@
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
-    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. A[1] is the I chord in the A shape, F[4] is the IV chord in the F shape, and A[6] is the minor vi. BaseA[1,5,6,4] draws those degrees, all in the A shape. HomeA[1,5,6,4] keeps I in the A shape and picks the closest F, D, or A shape for the rest. Raw key is what you write. Tab key is the scale it changes to.</p>
+    <section class="docs" aria-label="How to write">
+      <article>
+        <h2>Notes</h2>
+        <p>Type a backtick, a string from 1 to 6, then a hyphen and the frets. <code>`3-12-11-13</code> is string 3 with frets 12, 11, and 13.</p>
+      </article>
+      <article>
+        <h2>Shapes</h2>
+        <p><code>Dshape</code> <code>Dmshape</code> <code>Ashape</code> <code>Amshape</code> <code>Fshape</code> <code>Fmshape</code> draw that grip. <code>Ashape-5</code> puts 5 on the root and names the chord. A root at fret 15 drops to 3 when the grip still fits.</p>
+      </article>
+      <article>
+        <h2>Keys</h2>
+        <p>Raw is the key you are writing in. Tab is the key it changes to. Both start on C, so nothing moves. <code>None</code> on Raw follows the Tab key.</p>
+      </article>
+      <article>
+        <h2>Degrees</h2>
+        <p><code>A[1]</code> is degree 1 in the A shape. In C that is C, the same as <code>Ashape-5</code>. <code>F[4]</code> is F, and <code>A[6]</code> is Am. Degrees 1, 4, and 5 are major. Degrees 2, 3, and 6 are minor. Degree 7 is diminished.</p>
+      </article>
+      <article>
+        <h2>One shape</h2>
+        <p><code>BaseA[1,5,6,4]</code> draws those degrees in that order, all in the A shape. In C that is C, G, Am, and F. <code>BaseD</code> and <code>BaseF</code> use those shapes instead.</p>
+      </article>
+      <article>
+        <h2>Nearby shapes</h2>
+        <p><code>HomeA[1,5,6,4]</code> keeps degree 1 in the A shape. Each other degree uses the F, D, or A grip whose root sits nearest that fret. In C the roots land on 5, 5, 7, and 6.</p>
+      </article>
+    </section>
   </main>
   <script>
     const SUP = {

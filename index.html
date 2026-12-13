@@ -4,14 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KoolInTab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: light;
-      --ink: #1c1915;
-      --muted: #5e584e;
-      --line: #d9d3c7;
-      --paper: #f4f1ea;
-      --card: #fff;
+      color-scheme: dark;
+      --bg: #0f1015;
+      --card: #23242a;
+      --ink: #f7f5f2;
+      --muted: #abb0ba;
+      --line: rgba(255, 255, 255, 0.08);
+      --gold: #f5b83d;
+      --mark: #1c1915;
+      --on-mark: #fff;
+      --sheet: #fff;
     }
 
     * { box-sizing: border-box; }
@@ -19,22 +26,65 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: var(--paper);
+      background:
+        radial-gradient(ellipse 70% 36% at 50% -8%, rgba(245, 184, 61, 0.16), transparent 58%),
+        var(--bg);
       color: var(--ink);
-      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
     }
 
     main {
-      width: min(64rem, calc(100% - 2rem));
+      width: min(68rem, calc(100% - 2.5rem));
       margin: 0 auto;
-      padding: 2.5rem 0 4rem;
+      padding: 3.25rem 0 4.5rem;
+    }
+
+    .kicker {
+      margin: 0 0 0.55rem;
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
     }
 
     h1 {
-      margin: 0 0 1.25rem;
-      font-size: 1.25rem;
-      font-weight: 650;
-      letter-spacing: 0.01em;
+      margin: 0;
+      font-size: clamp(2.4rem, 5vw, 3.4rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+    }
+
+    h1 em,
+    .section-title em {
+      font-family: "Bodoni Moda", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: var(--gold);
+    }
+
+    .lead {
+      max-width: 38rem;
+      margin: 0.85rem 0 1.75rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.55;
+    }
+
+    .section-head {
+      margin: 2.75rem 0 1.15rem;
+    }
+
+    .section-title {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(1.7rem, 3vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      text-transform: none;
     }
 
     .pane-head {
@@ -58,20 +108,27 @@
 
     .key select {
       font: inherit;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      font-weight: 500;
       letter-spacing: 0;
       text-transform: none;
       color: var(--ink);
-      background: var(--card);
+      background: #1a1b20;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 0.35rem 0.55rem;
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
     }
 
     .panes {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 1rem;
+      align-items: stretch;
+    }
+
+    .panes > section {
+      display: flex;
+      flex-direction: column;
     }
 
     @media (max-width: 720px) {
@@ -90,13 +147,15 @@
     textarea,
     #display {
       width: 100%;
+      flex: 1;
       min-height: 16rem;
       margin: 0;
       padding: 1rem 1.1rem;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--card);
-      box-shadow: 0 1px 2px rgba(28, 25, 21, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      background: #fff;
+      color: #1c1915;
+      color-scheme: light;
     }
 
     textarea {
@@ -104,12 +163,13 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 1.05rem;
       line-height: 1.65;
-      color: var(--ink);
     }
+
+    textarea::placeholder { color: #8d887f; }
 
     textarea:focus,
     #display:focus {
-      outline: 2px solid #c4b49a;
+      outline: 2px solid var(--gold);
       outline-offset: 2px;
     }
 
@@ -135,15 +195,15 @@
 
     #display[data-empty="true"]::before {
       content: "Tab appears here";
-      color: #a39e93;
+      color: #8d887f;
       font-size: 1rem;
     }
 
     .docs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 0.75rem;
-      margin-top: 1.25rem;
+      gap: 1.15rem;
+      margin-top: 0;
     }
 
     @media (max-width: 900px) {
@@ -157,14 +217,17 @@
     .docs article {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 0.9rem 1rem 1rem;
-      box-shadow: 0 1px 2px rgba(28, 25, 21, 0.04);
+      border-radius: 20px;
+      padding: 1.2rem 1.3rem 1.3rem;
     }
 
     .docs h2 {
       margin: 0 0 0.45rem;
       color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      text-transform: none;
     }
 
     .docs p {
@@ -178,7 +241,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.88em;
       color: var(--ink);
-      background: var(--paper);
+      background: rgba(255, 255, 255, 0.07);
       border-radius: 4px;
       padding: 0.05rem 0.28rem;
     }
@@ -186,7 +249,11 @@
 </head>
 <body>
   <main>
-    <h1>KoolInTab</h1>
+    <header>
+      <p class="kicker">Guitar shorthand</p>
+      <h1>Kool<em>InTab</em></h1>
+      <p class="lead">Type a line in Raw and the chord shapes and inline tab notation appear beside it.</p>
+    </header>
     <div class="panes">
       <section>
         <div class="pane-head">
@@ -215,6 +282,10 @@
         </div>
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
+    </div>
+    <div class="section-head">
+      <p class="kicker">How to write</p>
+      <h2 class="section-title">The shorthand, <em>in one place</em></h2>
     </div>
     <section class="docs" aria-label="How to write">
       <article>
@@ -700,7 +771,7 @@
         line.setAttribute("y1", y1);
         line.setAttribute("x2", x2);
         line.setAttribute("y2", y2);
-        line.setAttribute("stroke", "#1c1915");
+        line.setAttribute("stroke", "var(--mark)");
         line.setAttribute("stroke-width", width);
         line.setAttribute("stroke-linecap", "square");
         svg.append(line);
@@ -721,7 +792,7 @@
         title.setAttribute("font-size", "16");
         title.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
         title.setAttribute("font-weight", "650");
-        title.setAttribute("fill", "#1c1915");
+        title.setAttribute("fill", "var(--mark)");
         title.textContent = name;
         svg.append(title);
       }
@@ -734,9 +805,9 @@
           pill.setAttribute("cy", cy);
           pill.setAttribute("rx", 13.5);
           pill.setAttribute("ry", 11);
-          pill.setAttribute("fill", hollow ? "#fff" : "#1c1915");
+          pill.setAttribute("fill", hollow ? "var(--sheet)" : "var(--mark)");
           if (hollow) {
-            pill.setAttribute("stroke", "#1c1915");
+            pill.setAttribute("stroke", "var(--mark)");
             pill.setAttribute("stroke-width", "1.6");
           }
           svg.append(pill);
@@ -745,9 +816,9 @@
           dot.setAttribute("cx", cx);
           dot.setAttribute("cy", cy);
           dot.setAttribute("r", "11");
-          dot.setAttribute("fill", hollow ? "#fff" : "#1c1915");
+          dot.setAttribute("fill", hollow ? "var(--sheet)" : "var(--mark)");
           if (hollow) {
-            dot.setAttribute("stroke", "#1c1915");
+            dot.setAttribute("stroke", "var(--mark)");
             dot.setAttribute("stroke-width", "1.6");
           }
           svg.append(dot);
@@ -760,7 +831,7 @@
         text.setAttribute("font-size", fretText.length > 1 ? "11" : "13");
         text.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
         text.setAttribute("font-weight", "650");
-        text.setAttribute("fill", hollow ? "#1c1915" : "#fff");
+        text.setAttribute("fill", hollow ? "var(--mark)" : "var(--on-mark)");
         text.textContent = fretText;
         svg.append(text);
       };
@@ -772,7 +843,7 @@
         dot.setAttribute("cx", sx(string));
         dot.setAttribute("cy", fy(at(mark) - 0.5));
         dot.setAttribute("r", "7.5");
-        dot.setAttribute("fill", "#1c1915");
+        dot.setAttribute("fill", "var(--mark)");
         svg.append(dot);
       });
 

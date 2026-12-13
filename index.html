@@ -185,7 +185,8 @@
       box-shadow: inset 0 -2px 0 #e15b4a;
     }
 
-    .library { position: relative; }
+    .library,
+    .options { position: relative; }
 
     .library-menu {
       position: absolute;
@@ -281,6 +282,28 @@
     .library-remove:focus-visible {
       outline: 2px solid var(--accent-amber);
       outline-offset: 2px;
+    }
+
+    .options-menu {
+      width: max-content;
+      max-width: min(22rem, 80vw);
+    }
+
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.45rem 0.55rem 0.45rem 0.7rem;
+      white-space: nowrap;
+    }
+
+    label.options-row { cursor: pointer; }
+
+    .options-label {
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 500;
     }
 
     .stage {
@@ -492,6 +515,17 @@
     .tab-view sup { font-size: 0.72em; }
     .tab-view .str { font-weight: 650; }
     .tab-view .string-gap { white-space: pre; }
+    .tab-view .slur-run {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 0.45em;
+    }
+    .tab-view .slur {
+      position: absolute;
+      overflow: visible;
+      pointer-events: none;
+    }
     .tab-view .shape {
       display: inline-flex;
       flex-wrap: wrap;
@@ -499,6 +533,15 @@
       gap: 0.35rem 0.45rem;
       vertical-align: middle;
       margin: 0.2rem 0.45rem 0.2rem 0;
+    }
+
+    .tab-view .chart-space {
+      font-size: 0;
+    }
+
+    .tab-view.charts-half .shape {
+      gap: 0.18rem 0.22rem;
+      margin: 0.1rem 0.22rem 0.1rem 0;
     }
 
     #display[data-empty="true"]::before {
@@ -529,15 +572,12 @@
       margin-top: 0;
     }
 
-    .docs.cols-2 { grid-template-columns: 1fr 1fr; }
-
     @media (max-width: 900px) {
       .docs { grid-template-columns: 1fr 1fr; }
     }
 
     @media (max-width: 560px) {
-      .docs,
-      .docs.cols-2 { grid-template-columns: 1fr; }
+      .docs { grid-template-columns: 1fr; }
     }
 
     .docs article {
@@ -598,10 +638,6 @@
         autocomplete="off"
       >
       <div class="titlebar-tools">
-        <label class="side-toggle" title="Show Raw and Tab side by side. Off puts Tab above Raw.">
-          <input id="side-by-side" type="checkbox" checked>
-          Side by side
-        </label>
         <div class="library">
           <button type="button" class="download" id="library-button" aria-label="Open saved pieces" title="Open saved pieces" aria-haspopup="true" aria-expanded="false" aria-controls="library-menu">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -615,8 +651,37 @@
           </button>
           <div id="library-menu" class="library-menu" hidden>
             <button type="button" class="library-new" id="library-new" title="Start a blank piece">New</button>
+            <button type="button" class="library-new" id="library-download" title="Download saved pieces as a JSON file named for this piece">Download</button>
+            <button type="button" class="library-new" id="library-upload" title="Upload a JSON file of saved pieces">Upload</button>
+            <input id="library-file" type="file" accept="application/json,.json" hidden>
             <p class="library-empty" id="library-empty" hidden>Nothing saved yet</p>
             <ul id="library-list"></ul>
+          </div>
+        </div>
+        <div class="options">
+          <button type="button" class="download" id="options-button" aria-label="Options" title="Options" aria-haspopup="true" aria-expanded="false" aria-controls="options-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16"></path>
+              <path d="M4 12h16"></path>
+              <path d="M4 17h16"></path>
+              <circle cx="9" cy="7" r="2.1" style="fill: currentColor; stroke: none"></circle>
+              <circle cx="15" cy="12" r="2.1" style="fill: currentColor; stroke: none"></circle>
+              <circle cx="8" cy="17" r="2.1" style="fill: currentColor; stroke: none"></circle>
+            </svg>
+          </button>
+          <div id="options-menu" class="library-menu options-menu" hidden>
+            <label class="options-row" title="Show Raw and Tab side by side. Off puts Tab above Raw.">
+              <span class="options-label">Side by side</span>
+              <span class="side-toggle">
+                <input id="side-by-side" type="checkbox" checked>
+              </span>
+            </label>
+            <label class="options-row" title="Draw chord charts at half size">
+              <span class="options-label">Half Size Chords</span>
+              <span class="side-toggle">
+                <input id="charts-half" type="checkbox">
+              </span>
+            </label>
           </div>
         </div>
       </div>
@@ -680,7 +745,7 @@
         <div class="docs">
           <article>
             <h2>Notes</h2>
-            <p>Type a backtick, a string from 1 to 6, then a hyphen and the frets. <code>`3-12-11-13</code> is string 3 with frets 12, 11, and 13.</p>
+            <p>Type a backtick, a string from 1 to 6, then a hyphen and the frets. <code>`3-12-11-13</code> is string 3 with frets 12, 11, and 13. <code>`3-11--9</code> draws a slur under those frets for a hammer-on or pull-off.</p>
           </article>
           <article>
             <h2>Shapes</h2>
@@ -711,14 +776,18 @@
       </section>
       <section aria-labelledby="guide-keeping">
         <p class="guide-label" id="guide-keeping">Keeping it</p>
-        <div class="docs cols-2">
+        <div class="docs">
           <article>
             <h2>Save</h2>
-            <p>Give the piece a name and it stays in this browser, with the Raw text and both keys. Open it again from the list. New starts a blank piece.</p>
+            <p>Give the piece a name and it stays in this browser, with the Raw text and both keys. Open it again from the list. New starts a blank piece. Download saves that list as JSON under the piece name, and Upload brings the file back.</p>
           </article>
           <article>
             <h2>Download</h2>
-            <p>Raw downloads as <code>.md</code>, ready to paste back. The tab downloads as a PNG of the notation and chord charts.</p>
+            <p>Raw downloads as <code>.md</code>, ready to paste back. The tab downloads as a PNG of the notation and chord charts. Both use the piece name.</p>
+          </article>
+          <article>
+            <h2>Options</h2>
+            <p>Side by side starts on, with Raw and Tab next to each other. Off puts Tab above Raw. Half Size Chords starts off. On draws the charts at half size.</p>
           </article>
         </div>
       </section>
@@ -741,11 +810,11 @@
     function isPendingSuffix(source, i, afterNote) {
       const rest = source.slice(i);
       if (rest === "`") return true;
-      return rest === "-" && afterNote;
+      return afterNote && (rest === "-" || rest === "--");
     }
 
     // `3 starts string 3. -12 adds fret 12. `3-12-11-13 is one string with three frets.
-    // A trailing ` or - stays out of the tab until the next key decides.
+    // -- between frets is a hammer-on or pull-off. A trailing ` , - , or -- stays hidden.
     function tryParseNote(source, i) {
       if (source[i] !== "`" || !isStringDigit(source[i + 1])) return null;
 
@@ -769,11 +838,20 @@
       };
 
       let seenFret = false;
-      while (source[i] === "-" && isFretDigit(source[i + 1])) {
-        i += 1;
+      while (source[i] === "-") {
+        const slur = source[i + 1] === "-" && isFretDigit(source[i + 2]);
+        if (!slur && !isFretDigit(source[i + 1])) break;
+        i += slur ? 2 : 1;
         if (seenFret) {
           const boundary = lastVisiblePos();
-          glyphs.push({
+          glyphs.push(slur ? {
+            ch: "",
+            kind: "slur",
+            auto: true,
+            fretGap: false,
+            before: boundary,
+            pos: boundary,
+          } : {
             ch: " ",
             kind: "gap",
             auto: true,
@@ -1128,10 +1206,10 @@
       let out = "";
       for (let i = 0; i < glyphs.length; i++) {
         const g = glyphs[i];
-        if (g.fretGap) {
+        if (g.fretGap || g.kind === "slur") {
           const prev = glyphs.slice(0, i).findLast((item) => !item.auto);
           const next = glyphs.slice(i + 1).find((item) => !item.auto);
-          if (prev && next && covers(prev) && covers(next)) out += " ";
+          if (prev && next && covers(prev) && covers(next)) out += g.kind === "slur" ? "\u2040" : " ";
           continue;
         }
         if (!covers(g)) continue;
@@ -1144,6 +1222,8 @@
 
     const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
     const display = typeof document !== "undefined" ? document.getElementById("display") : null;
+
+    let halfCharts = false;
 
     function shapeSvg(id, fretLabel, dim, absolute) {
       const spec = SHAPES[id];
@@ -1166,9 +1246,10 @@
       const sx = (index) => padX + index * gapX;
       const fy = (fret) => top + fret * gapY;
       const svg = document.createElementNS(ns, "svg");
+      const scale = halfCharts ? 0.5 : 1;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      svg.setAttribute("width", String(width));
-      svg.setAttribute("height", String(height));
+      svg.setAttribute("width", String(width * scale));
+      svg.setAttribute("height", String(height * scale));
       svg.setAttribute("role", "img");
       svg.setAttribute(
         "aria-label",
@@ -1268,6 +1349,62 @@
       return svg;
     }
 
+    function fretSpan(glyphs, start, end) {
+      const digits = glyphs.slice(start, end).map((glyph) => glyph.ch).join("");
+      const span = document.createElement("span");
+      span.className = "fret";
+      span.dataset.before = String(glyphs[start].before);
+      span.dataset.pos = String(glyphs[end - 1].pos);
+      span.textContent = String(transposeFret(digits));
+      return span;
+    }
+
+    function readFret(glyphs, index) {
+      const start = index;
+      while (index < glyphs.length && glyphs[index].kind === "fret") index += 1;
+      return { start, end: index };
+    }
+
+    function slurMark() {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("class", "slur");
+      svg.setAttribute("viewBox", "0 0 100 18");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M4 2 Q50 17 96 2");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "var(--mark)");
+      path.setAttribute("stroke-width", "2.4");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+      svg.append(path);
+      return svg;
+    }
+
+    function placeSlurs(run) {
+      const frets = [...run.querySelectorAll(".fret")];
+      const arcs = [...run.querySelectorAll(".slur")];
+      const box = run.getBoundingClientRect();
+      if (!box.width || !frets.length) return;
+      const str = run.closest("sup")?.previousElementSibling;
+      const strBox = str?.classList.contains("str") ? str.getBoundingClientRect() : null;
+      const room = strBox ? strBox.bottom - box.bottom : box.height * 0.2;
+      const height = Math.max(6, Math.min(box.height * 0.28, room + 2));
+      const top = (strBox ? strBox.bottom - box.top : box.height) - height;
+      arcs.forEach((arc, index) => {
+        const from = frets[index].getBoundingClientRect();
+        const to = frets[index + 1].getBoundingClientRect();
+        const left = from.left + from.width / 2 - box.left;
+        const width = to.left + to.width / 2 - (from.left + from.width / 2);
+        arc.style.left = `${(left / box.width) * 100}%`;
+        arc.style.width = `${(width / box.width) * 100}%`;
+        arc.style.top = `${top}px`;
+        arc.style.height = `${height}px`;
+      });
+    }
+
     function glyphEl(g) {
       if (g.kind === "shape") {
         const span = document.createElement("span");
@@ -1295,6 +1432,14 @@
       return span;
     }
 
+    function betweenCharts(glyphs, index) {
+      let start = index;
+      while (start > 0 && glyphs[start - 1].kind === "text" && glyphs[start - 1].ch.trim() === "") start -= 1;
+      let end = index;
+      while (end + 1 < glyphs.length && glyphs[end + 1].kind === "text" && glyphs[end + 1].ch.trim() === "") end += 1;
+      return glyphs[start - 1]?.kind === "shape" && glyphs[end + 1]?.kind === "shape";
+    }
+
     function render() {
       const glyphs = parseGlyphs(raw.value);
       display.replaceChildren();
@@ -1308,23 +1453,29 @@
       while (i < glyphs.length) {
         const g = glyphs[i];
         if (g.kind === "fret") {
-          const start = i;
-          let digits = "";
-          while (i < glyphs.length && glyphs[i].kind === "fret") {
-            digits += glyphs[i].ch;
-            i += 1;
+          const group = [readFret(glyphs, i)];
+          i = group[0].end;
+          while (glyphs[i]?.kind === "slur" && glyphs[i + 1]?.kind === "fret") {
+            const next = readFret(glyphs, i + 1);
+            group.push(next);
+            i = next.end;
           }
-          const shown = String(transposeFret(digits));
           if (!sup) {
             sup = document.createElement("sup");
             display.append(sup);
           }
-          const span = document.createElement("span");
-          span.className = "fret";
-          span.dataset.before = String(glyphs[start].before);
-          span.dataset.pos = String(glyphs[i - 1].pos);
-          span.textContent = shown;
-          sup.append(span);
+          if (group.length === 1) {
+            sup.append(fretSpan(glyphs, group[0].start, group[0].end));
+            continue;
+          }
+          const run = document.createElement("span");
+          run.className = "slur-run";
+          group.forEach((item, index) => {
+            if (index > 0) run.append(slurMark());
+            run.append(fretSpan(glyphs, item.start, item.end));
+          });
+          sup.append(run);
+          placeSlurs(run);
           continue;
         }
         if (g.fretGap) {
@@ -1337,7 +1488,11 @@
           continue;
         }
         sup = null;
-        display.append(glyphEl(g));
+        const el = glyphEl(g);
+        if (g.kind === "text" && g.ch.trim() === "" && betweenCharts(glyphs, i)) {
+          el.classList.add("chart-space");
+        }
+        display.append(el);
         i += 1;
       }
     }
@@ -1535,6 +1690,7 @@
       }
 
       function openLibrary() {
+        closeOptions();
         renderLibraryMenu();
         libraryMenu.hidden = false;
         libraryButton.setAttribute("aria-expanded", "true");
@@ -1600,6 +1756,67 @@
         pieceName.focus();
       });
 
+      const libraryUpload = document.getElementById("library-upload");
+      const libraryFile = document.getElementById("library-file");
+      const uploadTitle = libraryUpload.title;
+
+      function mergeImported(items) {
+        const library = readLibrary();
+        const byName = new Map(library.pieces.map((piece) => [piece.name, piece]));
+        for (const item of items) {
+          const piece = cleanPiece(item);
+          if (!piece) continue;
+          const existing = byName.get(piece.name);
+          if (existing) {
+            if (existing.id === currentId || piece.updated <= existing.updated) continue;
+            existing.raw = piece.raw;
+            existing.rawKey = piece.rawKey;
+            existing.tabKey = piece.tabKey;
+            existing.updated = piece.updated;
+            continue;
+          }
+          if (library.pieces.some((saved) => saved.id === piece.id)) piece.id = newId();
+          library.pieces.push(piece);
+          byName.set(piece.name, piece);
+        }
+        writeLibrary(library);
+      }
+
+      document.getElementById("library-download").addEventListener("click", () => {
+        savePiece();
+        const library = readLibrary();
+        download(downloadFilename("json", "koolintab-pieces.json"), "application/json", JSON.stringify({
+          version: 1,
+          currentId: library.currentId,
+          pieces: library.pieces,
+        }, null, 2));
+      });
+
+      libraryUpload.addEventListener("click", () => {
+        libraryUpload.title = uploadTitle;
+        libraryFile.click();
+      });
+
+      libraryFile.addEventListener("change", () => {
+        const file = libraryFile.files && libraryFile.files[0];
+        libraryFile.value = "";
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            const pieces = Array.isArray(data) ? data : data && data.pieces;
+            if (!Array.isArray(pieces)) throw new Error("pieces");
+            mergeImported(pieces);
+            libraryUpload.title = uploadTitle;
+            renderLibraryMenu();
+          } catch {
+            libraryUpload.title = "That file could not be read";
+          }
+        };
+        reader.readAsText(file);
+      });
+
       libraryList.addEventListener("click", (event) => {
         event.stopPropagation();
         const remove = event.target.closest(".library-remove");
@@ -1611,14 +1828,46 @@
         if (open) openPiece(open.dataset.id);
       });
 
+      const optionsButton = document.getElementById("options-button");
+      const optionsMenu = document.getElementById("options-menu");
+      const chartsHalf = document.getElementById("charts-half");
+
+      function openOptions() {
+        closeLibrary();
+        optionsMenu.hidden = false;
+        optionsButton.setAttribute("aria-expanded", "true");
+      }
+
+      function closeOptions() {
+        optionsMenu.hidden = true;
+        optionsButton.setAttribute("aria-expanded", "false");
+      }
+
+      optionsButton.addEventListener("click", () => {
+        if (optionsMenu.hidden) openOptions();
+        else closeOptions();
+      });
+
+      chartsHalf.addEventListener("change", () => {
+        halfCharts = chartsHalf.checked;
+        display.classList.toggle("charts-half", halfCharts);
+        render();
+      });
+
       document.addEventListener("click", (event) => {
         if (!libraryMenu.hidden && !event.target.closest(".library")) closeLibrary();
+        if (!optionsMenu.hidden && !event.target.closest(".options")) closeOptions();
       });
 
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && !libraryMenu.hidden) {
+        if (event.key !== "Escape") return;
+        if (!libraryMenu.hidden) {
           closeLibrary();
           libraryButton.focus();
+        }
+        if (!optionsMenu.hidden) {
+          closeOptions();
+          optionsButton.focus();
         }
       });
 
@@ -1627,16 +1876,29 @@
         if (!libraryMenu.hidden) renderLibraryMenu();
       });
 
+      function downloadFilename(extension, fallback) {
+        const name = pieceName.value
+          .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/[. ]+$/g, "");
+        if (!name || name === "." || name === "..") return fallback;
+        return `${name}.${extension}`;
+      }
+
       function download(filename, type, contents) {
         const blob = contents instanceof Blob ? contents : new Blob([contents], { type });
-        const url = URL.createObjectURL(blob);
+        const file = new File([blob], filename, { type: blob.type || type });
+        const url = URL.createObjectURL(file);
         const link = document.createElement("a");
+        link.download = file.name;
         link.href = url;
-        link.download = filename;
         document.body.append(link);
         link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => {
+          link.remove();
+          URL.revokeObjectURL(url);
+        }, 1500);
       }
 
       function paintVars(root) {
@@ -1726,11 +1988,11 @@
         }
         clone.remove();
         const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-        if (png) download("koolintab-tab.png", "image/png", png);
+        if (png) download(downloadFilename("png", "koolintab-tab.png"), "image/png", png);
       }
 
       document.getElementById("download-raw").addEventListener("click", () => {
-        download("koolintab-raw.md", "text/markdown;charset=utf-8", raw.value);
+        download(downloadFilename("md", "koolintab-raw.md"), "text/markdown;charset=utf-8", raw.value);
       });
 
       document.getElementById("download-tab").addEventListener("click", downloadTab);

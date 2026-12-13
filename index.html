@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KoolInTab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1915;
+      --muted: #5e584e;
+      --line: #d9d3c7;
+      --paper: #f4f1ea;
+      --card: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+
+    main {
+      width: min(64rem, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.5rem 0 4rem;
+    }
+
+    h1 {
+      margin: 0 0 1.25rem;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    .panes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 720px) {
+      .panes { grid-template-columns: 1fr; }
+    }
+
+    h2 {
+      margin: 0 0 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    textarea,
+    #display {
+      width: 100%;
+      min-height: 16rem;
+      margin: 0;
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      box-shadow: 0 1px 2px rgba(28, 25, 21, 0.04);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.05rem;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    textarea:focus,
+    #display:focus {
+      outline: 2px solid #c4b49a;
+      outline-offset: 2px;
+    }
+
+    #display {
+      overflow: auto;
+      font-size: 1.6rem;
+      line-height: 1.9;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #display sup { font-size: 0.72em; }
+    #display .str { font-weight: 650; }
+    #display .string-gap { white-space: pre; }
+
+    #display[data-empty="true"]::before {
+      content: "Tab appears here";
+      color: #a39e93;
+      font-size: 1rem;
+    }
+
+    .hint {
+      margin: 0.85rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>KoolInTab</h1>
+    <div class="panes">
+      <section>
+        <h2>Raw</h2>
+        <textarea
+          id="raw"
+          spellcheck="false"
+          autocapitalize="off"
+          autocorrect="off"
+          aria-label="Raw tab shorthand"
+          placeholder="`3-12-11-13"
+        ></textarea>
+      </section>
+      <section>
+        <h2>Tab</h2>
+        <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
+      </section>
+    </div>
+    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. `3-12-11-13 becomes 3¹² ¹¹ ¹³. `3-12`1-12`6-8 becomes 3¹² 1¹² 6⁸.</p>
+  </main>
+  <script>
+    const SUP = {
+      0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴",
+      5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹",
+    };
+
+    function isStringDigit(ch) {
+      return ch >= "1" && ch <= "6";
+    }
+
+    function isFretDigit(ch) {
+      return ch >= "0" && ch <= "9";
+    }
+
+    function isPendingSuffix(source, i, afterNote) {
+      const rest = source.slice(i);
+      if (rest === "`") return true;
+      return rest === "-" && afterNote;
+    }
+
+    // `3 starts string 3. -12 adds fret 12. `3-12-11-13 is one string with three frets.
+    // A trailing ` or - stays out of the tab until the next key decides.
+    function tryParseNote(source, i) {
+      if (source[i] !== "`" || !isStringDigit(source[i + 1])) return null;
+
+      const glyphs = [];
+      const start = i;
+      i += 2;
+      glyphs.push({
+        ch: source[start + 1],
+        kind: "str",
+        auto: false,
+        fretGap: false,
+        before: start,
+        pos: i,
+      });
+
+      const lastVisiblePos = () => {
+        for (let n = glyphs.length - 1; n >= 0; n--) {
+          if (!glyphs[n].auto) return glyphs[n].pos;
+        }
+        return start;
+      };
+
+      let seenFret = false;
+      while (source[i] === "-" && isFretDigit(source[i + 1])) {
+        i += 1;
+        if (seenFret) {
+          const boundary = lastVisiblePos();
+          glyphs.push({
+            ch: " ",
+            kind: "gap",
+            auto: true,
+            fretGap: true,
+            before: boundary,
+            pos: boundary,
+          });
+        }
+        let first = true;
+        const boundary = lastVisiblePos();
+        while (isFretDigit(source[i])) {
+          const before = first ? boundary : i;
+          const ch = source[i];
+          i += 1;
+          glyphs.push({
+            ch,
+            kind: "fret",
+            auto: false,
+            fretGap: false,
+            before,
+            pos: i,
+          });
+          first = false;
+          seenFret = true;
+        }
+      }
+      return { glyphs, end: i };
+    }
+
+    function parseGlyphs(source) {
+      const glyphs = [];
+      let i = 0;
+      let lastWasNote = false;
+
+      while (i < source.length) {
+        const note = tryParseNote(source, i);
+        if (note) {
+          if (lastWasNote) {
+            glyphs.push({
+              ch: "\u2003",
+              kind: "gap",
+              auto: true,
+              fretGap: false,
+              stringGap: true,
+              before: i,
+              pos: i,
+            });
+          }
+          glyphs.push(...note.glyphs);
+          i = note.end;
+          lastWasNote = true;
+          continue;
+        }
+        if (isPendingSuffix(source, i, lastWasNote)) break;
+
+        const cp = source.codePointAt(i);
+        const ch = String.fromCodePoint(cp);
+        const end = i + ch.length;
+        glyphs.push({
+          ch,
+          kind: ch === "\n" ? "nl" : "text",
+          auto: false,
+          fretGap: false,
+          before: i,
+          pos: end,
+        });
+        i = end;
+        lastWasNote = false;
+      }
+      return glyphs;
+    }
+
+    function glyphsToUnicode(glyphs, a = 0, b = Infinity) {
+      const covers = (g) => {
+        if (!(a < b)) return false;
+        if (g.auto && g.before === g.pos) return g.pos > a && g.pos < b;
+        return g.before >= a && g.pos <= b;
+      };
+      let out = "";
+      for (let i = 0; i < glyphs.length; i++) {
+        const g = glyphs[i];
+        if (g.fretGap) {
+          const prev = glyphs.slice(0, i).findLast((item) => !item.auto);
+          const next = glyphs.slice(i + 1).find((item) => !item.auto);
+          if (prev && next && covers(prev) && covers(next)) out += " ";
+          continue;
+        }
+        if (!covers(g)) continue;
+        if (g.kind === "fret") out += SUP[g.ch] || g.ch;
+        else if (g.kind === "nl") out += "\n";
+        else out += g.ch;
+      }
+      return out;
+    }
+
+    const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
+    const display = typeof document !== "undefined" ? document.getElementById("display") : null;
+
+    function glyphEl(g) {
+      if (g.kind === "nl") {
+        const br = document.createElement("br");
+        br.dataset.before = String(g.before);
+        br.dataset.pos = String(g.pos);
+        return br;
+      }
+      const span = document.createElement("span");
+      span.dataset.before = String(g.before);
+      span.dataset.pos = String(g.pos);
+      span.textContent = g.ch;
+      if (g.kind === "str") span.className = "str";
+      if (g.kind === "fret") span.className = "fret";
+      if (g.auto) span.classList.add("auto");
+      if (g.stringGap) span.classList.add("string-gap");
+      return span;
+    }
+
+    function render() {
+      const glyphs = parseGlyphs(raw.value);
+      display.replaceChildren();
+      if (!glyphs.length) {
+        display.dataset.empty = "true";
+        return;
+      }
+      delete display.dataset.empty;
+      let sup = null;
+      for (const g of glyphs) {
+        if (g.kind === "fret" || g.fretGap) {
+          if (!sup) {
+            sup = document.createElement("sup");
+            display.append(sup);
+          }
+          sup.append(glyphEl(g));
+          continue;
+        }
+        sup = null;
+        display.append(glyphEl(g));
+      }
+    }
+
+    function sourcePoint(node, offset) {
+      if (!node || !display.contains(node)) return null;
+      if (node.nodeType === Node.TEXT_NODE) {
+        const span = node.parentElement?.closest("[data-before]");
+        if (!span) return null;
+        return offset <= 0 ? Number(span.dataset.before) : Number(span.dataset.pos);
+      }
+      const children = [...node.childNodes];
+      if (offset < children.length) {
+        const child = children[offset];
+        if (child.dataset?.before != null) return Number(child.dataset.before);
+        const mark = child.querySelector?.("[data-before]");
+        if (mark) return Number(mark.dataset.before);
+      }
+      if (children.length) {
+        const child = children[children.length - 1];
+        const marks = child.dataset?.pos != null
+          ? [child]
+          : [...(child.querySelectorAll?.("[data-pos]") || [])];
+        if (marks.length) return Number(marks[marks.length - 1].dataset.pos);
+      }
+      return 0;
+    }
+
+    function init() {
+      raw.addEventListener("input", render);
+
+      display.addEventListener("copy", (event) => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.anchorNode || !display.contains(sel.anchorNode)) return;
+        const start = sourcePoint(sel.anchorNode, sel.anchorOffset);
+        const end = sourcePoint(sel.focusNode, sel.focusOffset);
+        if (start == null || end == null || start === end) return;
+        event.preventDefault();
+        const a = Math.min(start, end);
+        const b = Math.max(start, end);
+        event.clipboardData.setData("text/plain", glyphsToUnicode(parseGlyphs(raw.value), a, b));
+      });
+
+      raw.focus();
+      render();
+    }
+
+    if (typeof document !== "undefined") init();
+  </script>
+</body>
+</html>

@@ -119,20 +119,119 @@
       padding: 0.35rem 0.75rem;
     }
 
+    .stage {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 0.85rem;
+    }
+
     .panes {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 1rem;
+      gap: 0;
       align-items: stretch;
     }
 
     .panes > section {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+      padding: 0.35rem 0.7rem 0.45rem;
+    }
+
+    .panes > section + section {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     @media (max-width: 720px) {
       .panes { grid-template-columns: 1fr; }
+      .panes > section + section {
+        border-left: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        margin-top: 0.35rem;
+        padding-top: 0.85rem;
+      }
+    }
+
+    .stage.stacked .panes {
+      grid-template-columns: 1fr;
+    }
+
+    .stage.stacked .panes > section:first-child { order: 2; }
+    .stage.stacked .panes > section:last-child { order: 1; }
+
+    .stage.stacked .panes > section + section {
+      border-left: 0;
+      border-top: 0;
+      margin-top: 0;
+      padding-top: 0.35rem;
+    }
+
+    .stage.stacked .panes > section:first-child {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      margin-top: 0.35rem;
+      padding-top: 0.85rem;
+    }
+
+    .tab-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-left: auto;
+    }
+
+    .side-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .side-toggle input {
+      appearance: none;
+      width: 2.15rem;
+      height: 1.2rem;
+      margin: 0;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #1a1b20;
+      cursor: pointer;
+      position: relative;
+      flex: none;
+    }
+
+    .side-toggle input::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      background: #abb0ba;
+      transition: transform 0.15s ease;
+    }
+
+    .side-toggle input:checked {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .side-toggle input:checked::after {
+      transform: translateX(0.9rem);
+      background: #1a1b20;
+    }
+
+    .side-toggle input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
     }
 
     h2 {
@@ -254,6 +353,7 @@
       <h1>Kool<em>InTab</em></h1>
       <p class="lead">Type a line in Raw and the chord shapes and inline tab notation appear beside it.</p>
     </header>
+    <div class="stage">
     <div class="panes">
       <section>
         <div class="pane-head">
@@ -275,13 +375,20 @@
       <section>
         <div class="pane-head">
           <h2>Tab</h2>
-          <label class="key">
-            Key
-            <select id="tab-key" aria-label="Key the tab changes to"></select>
-          </label>
+          <div class="tab-tools">
+            <label class="side-toggle">
+              <input id="side-by-side" type="checkbox" checked>
+              Side by side
+            </label>
+            <label class="key">
+              Key
+              <select id="tab-key" aria-label="Key the tab changes to"></select>
+            </label>
+          </div>
         </div>
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
+    </div>
     </div>
     <div class="section-head">
       <p class="kicker">How to write</p>
@@ -974,6 +1081,12 @@
         key.value = "C";
         key.addEventListener("change", render);
       }
+      const sideBySide = document.getElementById("side-by-side");
+      const stage = document.querySelector(".stage");
+      sideBySide.addEventListener("change", () => {
+        stage.classList.toggle("stacked", !sideBySide.checked);
+      });
+
       raw.addEventListener("input", render);
 
       display.addEventListener("copy", (event) => {

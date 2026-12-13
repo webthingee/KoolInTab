@@ -93,6 +93,11 @@
     #display sup { font-size: 0.72em; }
     #display .str { font-weight: 650; }
     #display .string-gap { white-space: pre; }
+    #display .shape {
+      display: inline-block;
+      vertical-align: middle;
+      margin: 0.2rem 0.45rem 0.2rem 0;
+    }
 
     #display[data-empty="true"]::before {
       content: "Tab appears here";
@@ -128,7 +133,7 @@
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
-    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. `3-12-11-13 becomes 3¹² ¹¹ ¹³. `3-12`1-12`6-8 becomes 3¹² 1¹² 6⁸.</p>
+    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. Dshape, Dmshape, Fshape, and Fmshape draw those grids. Dshape-8 puts 8 on the root.</p>
   </main>
   <script>
     const SUP = {
@@ -215,6 +220,23 @@
       let lastWasNote = false;
 
       while (i < source.length) {
+        const shape = tryParseShape(source, i);
+        if (shape) {
+          glyphs.push({
+            kind: "shape",
+            shape: shape.id,
+            fretLabel: shape.fretLabel,
+            ch: source.slice(i, shape.end),
+            auto: false,
+            fretGap: false,
+            before: i,
+            pos: shape.end,
+          });
+          i = shape.end;
+          lastWasNote = false;
+          continue;
+        }
+
         const note = tryParseNote(source, i);
         if (note) {
           if (lastWasNote) {
@@ -252,6 +274,48 @@
       return glyphs;
     }
 
+    // Frets from low E to high E. Empty strings are left blank.
+    // root is the string index of the chord's root dot.
+    // D and Dm root: B string, 3rd fret. F and Fm root: D string, 3rd fret.
+    const SHAPES = {
+      dshape: {
+        token: "Dshape",
+        label: "D chord shape",
+        marks: [null, null, null, 2, 3, 2],
+        root: 4,
+      },
+      dmshape: {
+        token: "Dmshape",
+        label: "D minor chord shape",
+        marks: [null, null, null, 2, 3, 1],
+        root: 4,
+      },
+      fshape: {
+        token: "Fshape",
+        label: "F chord shape",
+        marks: [null, null, 3, 2, 1, 1],
+        root: 2,
+      },
+      fmshape: {
+        token: "Fmshape",
+        label: "F minor chord shape",
+        marks: [null, null, 3, 1, 1, 1],
+        root: 2,
+      },
+    };
+
+    function tryParseShape(source, i) {
+      if (i > 0 && /[A-Za-z0-9]/.test(source[i - 1])) return null;
+      const names = Object.values(SHAPES)
+        .map((spec) => spec.token)
+        .sort((a, b) => b.length - a.length)
+        .join("|");
+      const match = new RegExp("^(" + names + ")(?:-(\\d+))?(?![A-Za-z0-9])", "i").exec(source.slice(i));
+      if (!match) return null;
+      const id = Object.keys(SHAPES).find((key) => SHAPES[key].token.toLowerCase() === match[1].toLowerCase());
+      return { id, fretLabel: match[2] || null, end: i + match[0].length };
+    }
+
     function glyphsToUnicode(glyphs, a = 0, b = Infinity) {
       const covers = (g) => {
         if (!(a < b)) return false;
@@ -278,7 +342,96 @@
     const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
     const display = typeof document !== "undefined" ? document.getElementById("display") : null;
 
+    function shapeSvg(id, fretLabel) {
+      const spec = SHAPES[id];
+      const numbered = fretLabel ? spec.root : -1;
+      const ns = "http://www.w3.org/2000/svg";
+      const fretCount = 4;
+      const padX = 24;
+      const top = 14;
+      const gapX = 18;
+      const gapY = 24;
+      const strings = spec.marks.length;
+      const width = padX * 2 + gapX * (strings - 1);
+      const height = top + gapY * fretCount + 8;
+      const sx = (index) => padX + index * gapX;
+      const fy = (fret) => top + fret * gapY;
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("width", String(width));
+      svg.setAttribute("height", String(height));
+      svg.setAttribute("role", "img");
+      const stringNames = ["low E", "A", "D", "G", "B", "high E"];
+      svg.setAttribute(
+        "aria-label",
+        fretLabel ? `${spec.label}, ${fretLabel} on the ${stringNames[numbered]} root` : spec.label,
+      );
+
+      const drawLine = (x1, y1, x2, y2, width) => {
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("stroke", "#1c1915");
+        line.setAttribute("stroke-width", width);
+        line.setAttribute("stroke-linecap", "square");
+        svg.append(line);
+      };
+
+      for (let s = 0; s < strings; s++) {
+        drawLine(sx(s), fy(0), sx(s), fy(fretCount), 1.6);
+      }
+      for (let fret = 0; fret <= fretCount; fret++) {
+        drawLine(sx(0), fy(fret), sx(strings - 1), fy(fret), 1.6);
+      }
+
+      spec.marks.forEach((mark, string) => {
+        if (typeof mark !== "number" || mark <= 0) return;
+        const cx = sx(string);
+        const cy = fy(mark - 0.5);
+        const numberedDot = string === numbered;
+        if (numberedDot && fretLabel.length > 1) {
+          const pill = document.createElementNS(ns, "ellipse");
+          pill.setAttribute("cx", cx);
+          pill.setAttribute("cy", cy);
+          pill.setAttribute("rx", 12);
+          pill.setAttribute("ry", 8.5);
+          pill.setAttribute("fill", "#1c1915");
+          svg.append(pill);
+        } else {
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", cx);
+          dot.setAttribute("cy", cy);
+          dot.setAttribute("r", numberedDot ? 8.5 : 7.5);
+          dot.setAttribute("fill", "#1c1915");
+          svg.append(dot);
+        }
+        if (!numberedDot) return;
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", cx);
+        text.setAttribute("y", cy);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("dominant-baseline", "central");
+        text.setAttribute("font-size", fretLabel.length > 1 ? "10" : "12");
+        text.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
+        text.setAttribute("font-weight", "650");
+        text.setAttribute("fill", "#fff");
+        text.textContent = fretLabel;
+        svg.append(text);
+      });
+      return svg;
+    }
+
     function glyphEl(g) {
+      if (g.kind === "shape") {
+        const span = document.createElement("span");
+        span.className = "shape";
+        span.dataset.before = String(g.before);
+        span.dataset.pos = String(g.pos);
+        span.append(shapeSvg(g.shape, g.fretLabel));
+        return span;
+      }
       if (g.kind === "nl") {
         const br = document.createElement("br");
         br.dataset.before = String(g.before);

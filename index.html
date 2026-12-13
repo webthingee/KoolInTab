@@ -179,7 +179,7 @@
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
-    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. A[1] is the I chord in the A shape, F[4] is the IV chord in the F shape, and A[6] is the minor vi. BaseA[1,5,6,4] draws those degrees, all in the A shape. Raw key is what you write. Tab key is the scale it changes to.</p>
+    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. A[1] is the I chord in the A shape, F[4] is the IV chord in the F shape, and A[6] is the minor vi. BaseA[1,5,6,4] draws those degrees, all in the A shape. HomeA[1,5,6,4] keeps I in the A shape and picks the closest F, D, or A shape for the rest. Raw key is what you write. Tab key is the scale it changes to.</p>
   </main>
   <script>
     const SUP = {
@@ -266,7 +266,7 @@
       let lastWasNote = false;
 
       while (i < source.length) {
-        const shape = tryParseBase(source, i) || tryParseDegree(source, i) || tryParseShape(source, i);
+        const shape = tryParseHome(source, i) || tryParseBase(source, i) || tryParseDegree(source, i) || tryParseShape(source, i);
         if (shape) {
           glyphs.push({
             kind: "shape",
@@ -435,6 +435,15 @@
       return { chords, end: i + match[0].length };
     }
 
+    // HomeA[1,5,6,4] locks degree 1 to the A shape. The other degrees pick the F, D, or A grip whose root is nearest that fret.
+    function tryParseHome(source, i) {
+      if (i > 0 && /[A-Za-z0-9]/.test(source[i - 1])) return null;
+      const match = /^Home([ADFadf])\[([1-7](?:\s*,\s*[1-7])*)\](?![A-Za-z0-9])/i.exec(source.slice(i));
+      if (!match) return null;
+      const degrees = match[2].split(/\s*,\s*/).map(Number);
+      return { chords: resolveHome(match[1], degrees), end: i + match[0].length };
+    }
+
     function keySemitones() {
       if (typeof document === "undefined") return 0;
       return keyIndex("tab-key") - keyIndex("raw-key");
@@ -469,6 +478,64 @@
         next = lower;
       }
       return next;
+    }
+
+    function rootOffsets(spec) {
+      const placed = rootPlacement(spec);
+      const offsets = spec.marks
+        .filter((mark) => typeof mark === "number")
+        .map((mark) => mark - placed.fret);
+      if (!offsets.includes(0)) offsets.push(0);
+      return offsets;
+    }
+
+    function gripFits(spec, fret) {
+      return rootOffsets(spec).every((offset) => fret + offset >= 1);
+    }
+
+    // Octaves of this root that still keep every finger on a fret.
+    function playableRootFrets(spec, nominal) {
+      const shifted = transposeFret(nominal);
+      const residue = ((shifted % 12) + 12) % 12;
+      const frets = [];
+      for (let fret = residue === 0 ? 12 : residue; fret <= residue + 36; fret += 12) {
+        if (gripFits(spec, fret)) frets.push(fret);
+      }
+      return frets;
+    }
+
+    function resolveHome(letter, degrees) {
+      const homeKey = letter.toUpperCase();
+      const home = SHAPE_FAMILIES[homeKey];
+      const anchor = degreeChord(home, 1);
+      const anchorFret = lowestRootFret(SHAPES[anchor.id], transposeFret(anchor.fretLabel));
+      return degrees.map((degree) => {
+        if (degree === 1) {
+          return { id: anchor.id, fretLabel: String(anchorFret), dim: anchor.dim, absolute: true };
+        }
+        let best = null;
+        for (const key of ["A", "D", "F"]) {
+          const family = SHAPE_FAMILIES[key];
+          const chord = degreeChord(family, degree);
+          const spec = SHAPES[chord.id];
+          for (const fret of playableRootFrets(spec, Number(chord.fretLabel))) {
+            const candidate = {
+              id: chord.id,
+              fretLabel: String(fret),
+              dim: chord.dim,
+              absolute: true,
+              dist: Math.abs(fret - anchorFret),
+              home: key === homeKey,
+              stringDist: Math.abs(family.string - home.string),
+            };
+            const closer = !best || candidate.dist < best.dist;
+            const tieHome = best && candidate.dist === best.dist && candidate.home && !best.home;
+            const tieString = best && candidate.dist === best.dist && candidate.home === best.home && candidate.stringDist < best.stringDist;
+            if (closer || tieHome || tieString) best = candidate;
+          }
+        }
+        return best;
+      });
     }
 
     // Slide the shape so a 1st or 2nd fret root lands on that row. Higher frets stay in the template.
@@ -535,10 +602,10 @@
     const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
     const display = typeof document !== "undefined" ? document.getElementById("display") : null;
 
-    function shapeSvg(id, fretLabel, dim) {
+    function shapeSvg(id, fretLabel, dim, absolute) {
       const spec = SHAPES[id];
       const placed = rootPlacement(spec);
-      const fretText = String(lowestRootFret(spec, transposeFret(fretLabel || spec.openFret)));
+      const fretText = String(absolute ? fretLabel : lowestRootFret(spec, transposeFret(fretLabel || spec.openFret)));
       const ns = "http://www.w3.org/2000/svg";
       const fretCount = 4;
       const padX = 24;
@@ -665,7 +732,7 @@
         span.dataset.before = String(g.before);
         span.dataset.pos = String(g.pos);
         const chords = g.chords || [{ id: g.shape, fretLabel: g.fretLabel, dim: g.dim }];
-        for (const chord of chords) span.append(shapeSvg(chord.id, chord.fretLabel, chord.dim));
+        for (const chord of chords) span.append(shapeSvg(chord.id, chord.fretLabel, chord.dim, chord.absolute));
         return span;
       }
       if (g.kind === "nl") {

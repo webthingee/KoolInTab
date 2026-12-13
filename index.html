@@ -133,7 +133,7 @@
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
-    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. Dshape, Dmshape, Ashape, Amshape, Fshape, and Fmshape draw those grids. Dshape-8 puts 8 on the root. Ashape-8 puts 8 on the 3rd-string note.</p>
+    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. Dshape, Dmshape, Ashape, Amshape, Fshape, and Fmshape draw those grids. Ashape is A. Ashape-5 is C.</p>
   </main>
   <script>
     const SUP = {
@@ -285,38 +285,72 @@
         label: "D chord shape",
         marks: [null, null, null, 2, 3, 2],
         root: 4,
+        openFret: 3,
       },
       dmshape: {
         token: "Dmshape",
         label: "D minor chord shape",
         marks: [null, null, null, 2, 3, 1],
         root: 4,
+        openFret: 3,
+        minor: true,
       },
       ashape: {
         token: "Ashape",
         label: "A chord shape",
         marks: [null, null, 3, 3, 3, null],
         root: 3,
+        openFret: 2,
       },
       amshape: {
         token: "Amshape",
         label: "A minor chord shape",
         marks: [null, null, 3, 3, 2, null],
         root: 3,
+        openFret: 2,
+        minor: true,
       },
       fshape: {
         token: "Fshape",
         label: "F chord shape",
         marks: [null, null, 3, 2, 1, 1],
         root: 2,
+        openFret: 3,
       },
       fmshape: {
         token: "Fmshape",
         label: "F minor chord shape",
         marks: [null, null, 3, 1, 1, 1],
         root: 2,
+        openFret: 3,
+        minor: true,
       },
     };
+
+    // Open-string pitch classes, then the typed fret, name the chord.
+    const OPEN_PITCH = [4, 9, 2, 7, 11, 4];
+    const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    function chordName(spec, fretLabel) {
+      if (!fretLabel) return "";
+      const placed = rootPlacement(spec);
+      const note = NOTE_NAMES[(OPEN_PITCH[placed.string] + Number(fretLabel)) % 12];
+      return spec.minor ? note + "m" : note;
+    }
+
+    // Slide the shape so a 1st or 2nd fret root lands on that row. Higher frets stay in the template.
+    function shapeShift(spec, fretText) {
+      const placed = rootPlacement(spec);
+      const fretCount = 4;
+      if (placed.hollow || !fretText) return 0;
+      const candidate = Number(fretText) - placed.fret;
+      if (!Number.isFinite(candidate) || candidate === 0) return 0;
+      const fits = spec.marks.every((mark) => {
+        if (typeof mark !== "number") return true;
+        return mark + candidate <= fretCount;
+      });
+      return fits ? candidate : 0;
+    }
 
     function rootPlacement(spec) {
       const root = spec.root;
@@ -371,14 +405,18 @@
     function shapeSvg(id, fretLabel) {
       const spec = SHAPES[id];
       const placed = rootPlacement(spec);
-      const showNumber = Boolean(fretLabel);
+      const fretText = fretLabel || String(spec.openFret);
       const ns = "http://www.w3.org/2000/svg";
       const fretCount = 4;
       const padX = 24;
       const gapX = 18;
       const gapY = 24;
-      const rootAboveNut = showNumber && placed.hollow && placed.fret <= 0;
-      const top = rootAboveNut ? 32 : 14;
+      const rootAboveNut = placed.hollow && placed.fret <= 0;
+      const nameGap = 6;
+      const top = (rootAboveNut ? 18 : 0) + 16 + nameGap;
+      const shift = shapeShift(spec, fretText);
+      const at = (mark) => mark + shift;
+      const name = chordName(spec, fretText);
       const strings = spec.marks.length;
       const width = padX * 2 + gapX * (strings - 1);
       const height = top + gapY * fretCount + 8;
@@ -392,7 +430,7 @@
       const stringNames = ["low E", "A", "D", "G", "B", "high E"];
       svg.setAttribute(
         "aria-label",
-        showNumber ? `${spec.label}, ${fretLabel} on the ${stringNames[placed.string]} root` : spec.label,
+        name ? `${name} chord` : spec.label,
       );
 
       const drawLine = (x1, y1, x2, y2, width) => {
@@ -414,8 +452,21 @@
         drawLine(sx(0), fy(fret), sx(strings - 1), fy(fret), 1.6);
       }
 
+      if (name) {
+        const title = document.createElementNS(ns, "text");
+        title.setAttribute("x", width / 2);
+        title.setAttribute("y", top - nameGap);
+        title.setAttribute("text-anchor", "middle");
+        title.setAttribute("font-size", "16");
+        title.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
+        title.setAttribute("font-weight", "650");
+        title.setAttribute("fill", "#1c1915");
+        title.textContent = name;
+        svg.append(title);
+      }
+
       const drawMarker = (cx, cy, hollow) => {
-        const wide = fretLabel.length > 1;
+        const wide = fretText.length > 1;
         if (wide) {
           const pill = document.createElementNS(ns, "ellipse");
           pill.setAttribute("cx", cx);
@@ -445,32 +496,31 @@
         text.setAttribute("y", cy);
         text.setAttribute("text-anchor", "middle");
         text.setAttribute("dominant-baseline", "central");
-        text.setAttribute("font-size", fretLabel.length > 1 ? "11" : "13");
+        text.setAttribute("font-size", fretText.length > 1 ? "11" : "13");
         text.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
         text.setAttribute("font-weight", "650");
         text.setAttribute("fill", hollow ? "#1c1915" : "#fff");
-        text.textContent = fretLabel;
+        text.textContent = fretText;
         svg.append(text);
       };
 
       spec.marks.forEach((mark, string) => {
-        if (typeof mark !== "number" || mark <= 0) return;
-        if (showNumber && !placed.hollow && string === placed.string) return;
+        if (typeof mark !== "number" || at(mark) <= 0) return;
+        if (!placed.hollow && string === placed.string) return;
         const dot = document.createElementNS(ns, "circle");
         dot.setAttribute("cx", sx(string));
-        dot.setAttribute("cy", fy(mark - 0.5));
+        dot.setAttribute("cy", fy(at(mark) - 0.5));
         dot.setAttribute("r", "7.5");
         dot.setAttribute("fill", "#1c1915");
         svg.append(dot);
       });
 
-      if (showNumber && !placed.hollow) {
+      if (!placed.hollow) {
         const mark = spec.marks[placed.string];
-        if (typeof mark === "number" && mark > 0) {
-          drawMarker(sx(placed.string), fy(mark - 0.5), false);
+        if (typeof mark === "number" && at(mark) > 0) {
+          drawMarker(sx(placed.string), fy(at(mark) - 0.5), false);
         }
-      }
-      if (showNumber && placed.hollow) {
+      } else {
         drawMarker(sx(placed.string), fy(placed.fret - 0.5), true);
       }
       return svg;

@@ -6,7 +6,7 @@
   <title>KoolInTab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -15,7 +15,9 @@
       --ink: #f7f5f2;
       --muted: #abb0ba;
       --line: rgba(255, 255, 255, 0.08);
-      --gold: #f5b83d;
+      --knob-fill: #d4a24e;
+      --accent-amber: #d4a24e;
+      --accent-amber-dim: #8a6a30;
       --mark: #1c1915;
       --on-mark: #fff;
       --sheet: #fff;
@@ -27,10 +29,10 @@
       margin: 0;
       min-height: 100vh;
       background:
-        radial-gradient(ellipse 70% 36% at 50% -8%, rgba(245, 184, 61, 0.16), transparent 58%),
+        radial-gradient(ellipse 70% 36% at 50% -8%, color-mix(in srgb, var(--accent-amber-dim) 55%, transparent), transparent 58%),
         var(--bg);
       color: var(--ink);
-      font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+      font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
     }
 
     main {
@@ -41,7 +43,7 @@
 
     .kicker {
       margin: 0 0 0.55rem;
-      color: var(--gold);
+      color: var(--accent-amber);
       font-size: 0.78rem;
       font-weight: 700;
       letter-spacing: 0.16em;
@@ -58,19 +60,36 @@
 
     h1 em,
     .section-title em {
-      font-family: "Bodoni Moda", Georgia, serif;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-style: italic;
       font-weight: 500;
       letter-spacing: 0;
-      color: var(--gold);
+      color: var(--accent-amber);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .support {
+      display: flex;
+      flex: 0 0 auto;
     }
 
     .lead {
-      max-width: 38rem;
-      margin: 0.85rem 0 1.75rem;
+      margin: 0 0 1.75rem;
       color: var(--muted);
-      font-size: 1.05rem;
-      line-height: 1.55;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 420px) {
+      .lead { font-size: 0.82rem; }
     }
 
     .section-head {
@@ -150,13 +169,118 @@
     .titlebar input::placeholder { color: var(--muted); }
 
     .titlebar input:focus-visible {
-      outline: 2px solid var(--gold);
+      outline: 2px solid var(--accent-amber);
       outline-offset: 2px;
     }
 
-    .titlebar .side-toggle {
+    .titlebar-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       margin-left: auto;
       flex: none;
+    }
+
+    .titlebar input[aria-invalid="true"] {
+      box-shadow: inset 0 -2px 0 #e15b4a;
+    }
+
+    .library { position: relative; }
+
+    .library-menu {
+      position: absolute;
+      top: calc(100% + 0.45rem);
+      right: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      width: min(18rem, 70vw);
+      max-height: 20rem;
+      overflow: auto;
+      padding: 0.35rem;
+      background: #1a1b20;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .library-menu[hidden] { display: none; }
+
+    .library-new,
+    .library-open-piece,
+    .library-remove {
+      appearance: none;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .library-new {
+      padding: 0.55rem 0.7rem;
+      border-radius: 10px;
+      color: var(--accent-amber);
+      font-size: 0.75rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+
+    .library-new:hover,
+    .library-open-piece:hover,
+    .library-remove:hover { background: rgba(255, 255, 255, 0.06); }
+
+    .library-empty {
+      margin: 0.35rem 0.7rem 0.55rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .library-menu ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .library-row {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+
+    .library-open-piece {
+      flex: 1;
+      min-width: 0;
+      padding: 0.5rem 0.7rem;
+      border-radius: 10px;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .library-open-piece.is-current { color: var(--accent-amber); }
+
+    .library-remove {
+      flex: none;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .library-new:focus-visible,
+    .library-open-piece:focus-visible,
+    .library-remove:focus-visible {
+      outline: 2px solid var(--accent-amber);
+      outline-offset: 2px;
     }
 
     .stage {
@@ -255,7 +379,7 @@
     .download:hover { color: var(--ink); }
 
     .download:focus-visible {
-      outline: 2px solid var(--gold);
+      outline: 2px solid var(--accent-amber);
       outline-offset: 2px;
     }
 
@@ -299,8 +423,8 @@
     }
 
     .side-toggle input:checked {
-      background: var(--gold);
-      border-color: var(--gold);
+      background: var(--knob-fill);
+      border-color: var(--knob-fill);
     }
 
     .side-toggle input:checked::after {
@@ -309,7 +433,7 @@
     }
 
     .side-toggle input:focus-visible {
-      outline: 2px solid var(--gold);
+      outline: 2px solid var(--accent-amber);
       outline-offset: 2px;
     }
 
@@ -338,7 +462,7 @@
 
     textarea {
       resize: vertical;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 1.05rem;
       line-height: 1.65;
     }
@@ -347,7 +471,7 @@
 
     textarea:focus,
     #display:focus {
-      outline: 2px solid var(--gold);
+      outline: 2px solid var(--accent-amber);
       outline-offset: 2px;
     }
 
@@ -358,7 +482,7 @@
       padding: 1rem 1.1rem;
       background: #fff;
       color: #1c1915;
-      font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 1.6rem;
       line-height: 1.9;
       white-space: pre-wrap;
@@ -383,6 +507,21 @@
       font-size: 1rem;
     }
 
+    .guide {
+      display: flex;
+      flex-direction: column;
+      gap: 1.85rem;
+    }
+
+    .guide-label {
+      margin: 0 0 0.7rem;
+      color: var(--accent-amber);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
     .docs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -390,12 +529,15 @@
       margin-top: 0;
     }
 
+    .docs.cols-2 { grid-template-columns: 1fr 1fr; }
+
     @media (max-width: 900px) {
       .docs { grid-template-columns: 1fr 1fr; }
     }
 
     @media (max-width: 560px) {
-      .docs { grid-template-columns: 1fr; }
+      .docs,
+      .docs.cols-2 { grid-template-columns: 1fr; }
     }
 
     .docs article {
@@ -422,7 +564,7 @@
     }
 
     .docs code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.88em;
       color: var(--ink);
       background: rgba(255, 255, 255, 0.07);
@@ -434,9 +576,16 @@
 <body>
   <main>
     <header>
-      <p class="kicker">Guitar shorthand</p>
-      <h1>Kool<em>InTab</em></h1>
-      <p class="lead">Type a line in Raw and the chord shapes and inline tab notation appear beside it.</p>
+      <div class="brand">
+        <div>
+          <p class="kicker">Guitar shorthand</p>
+          <h1>Kool<em>InTab</em></h1>
+        </div>
+        <div class="support">
+          <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="RI82k9slSo" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script>
+        </div>
+      </div>
+      <p class="lead">Write in Raw (shorthand below), get Tab that includes inline tab notation, chord charts, then save as needed.</p>
     </header>
     <div class="titlebar">
       <input
@@ -448,10 +597,29 @@
         autocapitalize="off"
         autocomplete="off"
       >
-      <label class="side-toggle">
-        <input id="side-by-side" type="checkbox" checked>
-        Side by side
-      </label>
+      <div class="titlebar-tools">
+        <label class="side-toggle" title="Show Raw and Tab side by side. Off puts Tab above Raw.">
+          <input id="side-by-side" type="checkbox" checked>
+          Side by side
+        </label>
+        <div class="library">
+          <button type="button" class="download" id="library-button" aria-label="Open saved pieces" title="Open saved pieces" aria-haspopup="true" aria-expanded="false" aria-controls="library-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 7h11"></path>
+              <path d="M8 12h11"></path>
+              <path d="M8 17h11"></path>
+              <path d="M4 7h.01"></path>
+              <path d="M4 12h.01"></path>
+              <path d="M4 17h.01"></path>
+            </svg>
+          </button>
+          <div id="library-menu" class="library-menu" hidden>
+            <button type="button" class="library-new" id="library-new" title="Start a blank piece">New</button>
+            <p class="library-empty" id="library-empty" hidden>Nothing saved yet</p>
+            <ul id="library-list"></ul>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="stage">
     <div class="panes">
@@ -459,7 +627,7 @@
         <div class="pane-head">
           <h2>Raw</h2>
           <div class="pane-tools">
-            <button type="button" class="download" id="download-raw" aria-label="Download raw markdown" title="Download .md">
+            <button type="button" class="download" id="download-raw" aria-label="Download Raw as markdown" title="Download Raw as .md">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4v10"></path>
                 <path d="M8 10l4 4 4-4"></path>
@@ -485,7 +653,7 @@
         <div class="pane-head">
           <h2>Tab</h2>
           <div class="pane-tools">
-            <button type="button" class="download" id="download-tab" aria-label="Download tab image" title="Download .png">
+            <button type="button" class="download" id="download-tab" aria-label="Download the tab as an image" title="Download the tab as a PNG">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4v10"></path>
                 <path d="M8 10l4 4 4-4"></path>
@@ -506,32 +674,55 @@
       <p class="kicker">How to write</p>
       <h2 class="section-title">The shorthand, <em>in one place</em></h2>
     </div>
-    <section class="docs" aria-label="How to write">
-      <article>
-        <h2>Notes</h2>
-        <p>Type a backtick, a string from 1 to 6, then a hyphen and the frets. <code>`3-12-11-13</code> is string 3 with frets 12, 11, and 13.</p>
-      </article>
-      <article>
-        <h2>Shapes</h2>
-        <p><code>Dshape</code> <code>Dmshape</code> <code>Ashape</code> <code>Amshape</code> <code>Fshape</code> <code>Fmshape</code> draw that grip. <code>Ashape-5</code> puts 5 on the root and names the chord. A root at fret 15 drops to 3 when the grip still fits.</p>
-      </article>
-      <article>
-        <h2>Keys</h2>
-        <p>Raw is the key you are writing in. Tab is the key it changes to. Both start on C, so nothing moves. <code>None</code> on Raw follows the Tab key.</p>
-      </article>
-      <article>
-        <h2>Degrees</h2>
-        <p><code>A[1]</code> is degree 1 in the A shape. In C that is C, the same as <code>Ashape-5</code>. <code>F[4]</code> is F, and <code>A[6]</code> is Am. Degrees 1, 4, and 5 are major. Degrees 2, 3, and 6 are minor. Degree 7 is diminished.</p>
-      </article>
-      <article>
-        <h2>One shape</h2>
-        <p><code>BaseA[1,5,6,4]</code> draws those degrees in that order, all in the A shape. In C that is C, G, Am, and F. <code>BaseD</code> and <code>BaseF</code> use those shapes instead.</p>
-      </article>
-      <article>
-        <h2>Nearby shapes</h2>
-        <p><code>HomeA[1,5,6,4]</code> keeps degree 1 in the A shape. Each other degree uses the F, D, or A grip whose root sits nearest that fret. In C the roots land on 5, 5, 7, and 6.</p>
-      </article>
-    </section>
+    <div class="guide">
+      <section aria-labelledby="guide-writing">
+        <p class="guide-label" id="guide-writing">Writing</p>
+        <div class="docs">
+          <article>
+            <h2>Notes</h2>
+            <p>Type a backtick, a string from 1 to 6, then a hyphen and the frets. <code>`3-12-11-13</code> is string 3 with frets 12, 11, and 13.</p>
+          </article>
+          <article>
+            <h2>Shapes</h2>
+            <p><code>Dshape</code> <code>Dmshape</code> <code>Ashape</code> <code>Amshape</code> <code>Fshape</code> <code>Fmshape</code> draw that grip. <code>Ashape-5</code> puts 5 on the root and names the chord. A root at fret 15 drops to 3 when the grip still fits.</p>
+          </article>
+          <article>
+            <h2>Keys</h2>
+            <p>Raw is the key you are writing in. Tab is the key it changes to. Both start on C, so nothing moves. <code>None</code> on Raw follows the Tab key.</p>
+          </article>
+        </div>
+      </section>
+      <section aria-labelledby="guide-chords">
+        <p class="guide-label" id="guide-chords">Chords</p>
+        <div class="docs">
+          <article>
+            <h2>Degrees</h2>
+            <p><code>A[1]</code> is degree 1 in the A shape. In C that is C, the same as <code>Ashape-5</code>. <code>F[4]</code> is F, and <code>A[6]</code> is Am. Degrees 1, 4, and 5 are major. Degrees 2, 3, and 6 are minor. Degree 7 is diminished.</p>
+          </article>
+          <article>
+            <h2>One shape</h2>
+            <p><code>BaseA[1,5,6,4]</code> draws those degrees in that order, all in the A shape. In C that is C, G, Am, and F. <code>BaseD</code> and <code>BaseF</code> use those shapes instead.</p>
+          </article>
+          <article>
+            <h2>Nearby shapes</h2>
+            <p><code>HomeA[1,5,6,4]</code> keeps degree 1 in the A shape. Each other degree uses the F, D, or A grip whose root sits nearest that fret. In C the roots land on 5, 5, 7, and 6.</p>
+          </article>
+        </div>
+      </section>
+      <section aria-labelledby="guide-keeping">
+        <p class="guide-label" id="guide-keeping">Keeping it</p>
+        <div class="docs cols-2">
+          <article>
+            <h2>Save</h2>
+            <p>Give the piece a name and it stays in this browser, with the Raw text and both keys. Open it again from the list. New starts a blank piece.</p>
+          </article>
+          <article>
+            <h2>Download</h2>
+            <p>Raw downloads as <code>.md</code>, ready to paste back. The tab downloads as a PNG of the notation and chord charts.</p>
+          </article>
+        </div>
+      </section>
+    </div>
   </main>
   <script>
     const SUP = {
@@ -1009,7 +1200,7 @@
         title.setAttribute("y", top - nameGap);
         title.setAttribute("text-anchor", "middle");
         title.setAttribute("font-size", "16");
-        title.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
+        title.setAttribute("font-family", "\"DM Sans\", ui-sans-serif, system-ui, sans-serif");
         title.setAttribute("font-weight", "650");
         title.setAttribute("fill", "var(--mark)");
         title.textContent = name;
@@ -1048,7 +1239,7 @@
         text.setAttribute("text-anchor", "middle");
         text.setAttribute("dominant-baseline", "central");
         text.setAttribute("font-size", fretText.length > 1 ? "11" : "13");
-        text.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
+        text.setAttribute("font-family", "\"DM Sans\", ui-sans-serif, system-ui, sans-serif");
         text.setAttribute("font-weight", "650");
         text.setAttribute("fill", hollow ? "var(--mark)" : "var(--on-mark)");
         text.textContent = fretText;
@@ -1191,12 +1382,249 @@
           key.append(option);
         }
         key.value = "C";
-        key.addEventListener("change", render);
+        key.addEventListener("change", onPieceEdit);
       }
       const sideBySide = document.getElementById("side-by-side");
       const stage = document.querySelector(".stage");
       sideBySide.addEventListener("change", () => {
         stage.classList.toggle("stacked", !sideBySide.checked);
+      });
+
+      const STORAGE_KEY = "koolintab.pieces";
+      const pieceName = document.getElementById("piece-name");
+      const rawKey = document.getElementById("raw-key");
+      const tabKey = document.getElementById("tab-key");
+      const libraryButton = document.getElementById("library-button");
+      const libraryMenu = document.getElementById("library-menu");
+      const libraryList = document.getElementById("library-list");
+      const libraryEmpty = document.getElementById("library-empty");
+      let currentId = null;
+
+      function newId() {
+        if (crypto.randomUUID) return crypto.randomUUID();
+        return `piece-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function isKey(value, allowNone) {
+        return (allowNone && value === "") || NOTE_NAMES.includes(value);
+      }
+
+      function cleanPiece(piece) {
+        if (!piece || typeof piece.id !== "string" || !piece.id) return null;
+        if (typeof piece.name !== "string" || !piece.name.trim()) return null;
+        if (typeof piece.raw !== "string") return null;
+        if (!isKey(piece.rawKey, true) || !isKey(piece.tabKey, false)) return null;
+        return {
+          id: piece.id,
+          name: piece.name.trim(),
+          raw: piece.raw,
+          rawKey: piece.rawKey,
+          tabKey: piece.tabKey,
+          updated: typeof piece.updated === "number" ? piece.updated : 0,
+        };
+      }
+
+      function readLibrary() {
+        try {
+          const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!data || !Array.isArray(data.pieces)) return { currentId: null, pieces: [] };
+          const seen = new Set();
+          const pieces = [];
+          for (const item of data.pieces) {
+            const piece = cleanPiece(item);
+            if (!piece || seen.has(piece.id)) continue;
+            seen.add(piece.id);
+            pieces.push(piece);
+          }
+          const current = pieces.some((piece) => piece.id === data.currentId) ? data.currentId : null;
+          return { currentId: current, pieces };
+        } catch {
+          return { currentId: null, pieces: [] };
+        }
+      }
+
+      function writeLibrary(library) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            version: 1,
+            currentId: library.currentId,
+            pieces: library.pieces,
+          }));
+        } catch { /* the browser refused the write */ }
+      }
+
+      function markName(duplicate) {
+        if (duplicate) {
+          pieceName.setAttribute("aria-invalid", "true");
+          pieceName.title = "That name is already saved";
+        } else {
+          pieceName.removeAttribute("aria-invalid");
+          pieceName.removeAttribute("title");
+        }
+      }
+
+      function savePiece() {
+        const library = readLibrary();
+        const name = pieceName.value.trim();
+        if (!name) {
+          markName(false);
+          return;
+        }
+        if (library.pieces.some((piece) => piece.name === name && piece.id !== currentId)) {
+          markName(true);
+          return;
+        }
+        markName(false);
+        const piece = {
+          id: currentId || newId(),
+          name,
+          raw: raw.value,
+          rawKey: rawKey.value,
+          tabKey: tabKey.value,
+          updated: Date.now(),
+        };
+        currentId = piece.id;
+        const index = library.pieces.findIndex((item) => item.id === piece.id);
+        if (index >= 0) library.pieces[index] = piece;
+        else library.pieces.push(piece);
+        library.currentId = currentId;
+        writeLibrary(library);
+      }
+
+      function onPieceEdit() {
+        render();
+        savePiece();
+        if (!libraryMenu.hidden) renderLibraryMenu();
+      }
+
+      function clearEditor() {
+        currentId = null;
+        pieceName.value = "";
+        raw.value = "";
+        rawKey.value = "C";
+        tabKey.value = "C";
+        markName(false);
+        render();
+      }
+
+      function renderLibraryMenu() {
+        const library = readLibrary();
+        const pieces = [...library.pieces].sort((a, b) => b.updated - a.updated);
+        libraryList.replaceChildren();
+        libraryEmpty.hidden = pieces.length > 0;
+        for (const piece of pieces) {
+          const row = document.createElement("li");
+          row.className = "library-row";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "library-open-piece";
+          if (piece.id === currentId) open.classList.add("is-current");
+          open.dataset.id = piece.id;
+          open.textContent = piece.name;
+          open.title = `Open ${piece.name}`;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "library-remove";
+          remove.dataset.id = piece.id;
+          remove.title = `Remove ${piece.name}`;
+          remove.setAttribute("aria-label", `Remove ${piece.name}`);
+          remove.textContent = "×";
+          row.append(open, remove);
+          libraryList.append(row);
+        }
+      }
+
+      function openLibrary() {
+        renderLibraryMenu();
+        libraryMenu.hidden = false;
+        libraryButton.setAttribute("aria-expanded", "true");
+      }
+
+      function closeLibrary() {
+        libraryMenu.hidden = true;
+        libraryButton.setAttribute("aria-expanded", "false");
+      }
+
+      function openPiece(id) {
+        const library = readLibrary();
+        const piece = library.pieces.find((item) => item.id === id);
+        if (!piece) return;
+        currentId = piece.id;
+        library.currentId = piece.id;
+        writeLibrary(library);
+        pieceName.value = piece.name;
+        raw.value = piece.raw;
+        rawKey.value = piece.rawKey;
+        tabKey.value = piece.tabKey;
+        markName(false);
+        closeLibrary();
+        render();
+      }
+
+      function deletePiece(id) {
+        const library = readLibrary();
+        library.pieces = library.pieces.filter((piece) => piece.id !== id);
+        if (currentId === id) {
+          library.currentId = null;
+          writeLibrary(library);
+          clearEditor();
+        } else {
+          writeLibrary(library);
+        }
+        renderLibraryMenu();
+      }
+
+      function restoreLibrary() {
+        const library = readLibrary();
+        currentId = library.currentId;
+        writeLibrary(library);
+        if (!currentId) return;
+        const piece = library.pieces.find((item) => item.id === currentId);
+        pieceName.value = piece.name;
+        raw.value = piece.raw;
+        rawKey.value = piece.rawKey;
+        tabKey.value = piece.tabKey;
+      }
+
+      libraryButton.addEventListener("click", () => {
+        if (libraryMenu.hidden) openLibrary();
+        else closeLibrary();
+      });
+
+      document.getElementById("library-new").addEventListener("click", () => {
+        const library = readLibrary();
+        library.currentId = null;
+        writeLibrary(library);
+        clearEditor();
+        closeLibrary();
+        pieceName.focus();
+      });
+
+      libraryList.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const remove = event.target.closest(".library-remove");
+        if (remove) {
+          deletePiece(remove.dataset.id);
+          return;
+        }
+        const open = event.target.closest(".library-open-piece");
+        if (open) openPiece(open.dataset.id);
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!libraryMenu.hidden && !event.target.closest(".library")) closeLibrary();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !libraryMenu.hidden) {
+          closeLibrary();
+          libraryButton.focus();
+        }
+      });
+
+      pieceName.addEventListener("input", () => {
+        savePiece();
+        if (!libraryMenu.hidden) renderLibraryMenu();
       });
 
       function download(filename, type, contents) {
@@ -1307,7 +1735,7 @@
 
       document.getElementById("download-tab").addEventListener("click", downloadTab);
 
-      raw.addEventListener("input", render);
+      raw.addEventListener("input", onPieceEdit);
 
       display.addEventListener("copy", (event) => {
         const sel = window.getSelection();
@@ -1321,6 +1749,7 @@
         event.clipboardData.setData("text/plain", glyphsToUnicode(parseGlyphs(raw.value), a, b));
       });
 
+      restoreLibrary();
       raw.focus();
       render();
     }

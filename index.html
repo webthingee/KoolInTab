@@ -120,6 +120,45 @@
       padding: 0.35rem 0.75rem;
     }
 
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      margin: 0 0 0.85rem;
+      padding: 0.7rem 1rem 0.7rem 1.15rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+    }
+
+    .titlebar input {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+      padding: 0.15rem 0.1rem;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .titlebar input::placeholder { color: var(--muted); }
+
+    .titlebar input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .titlebar .side-toggle {
+      margin-left: auto;
+      flex: none;
+    }
+
     .stage {
       background: var(--card);
       border: 1px solid var(--line);
@@ -399,6 +438,21 @@
       <h1>Kool<em>InTab</em></h1>
       <p class="lead">Type a line in Raw and the chord shapes and inline tab notation appear beside it.</p>
     </header>
+    <div class="titlebar">
+      <input
+        id="piece-name"
+        type="text"
+        aria-label="Name"
+        placeholder="Name"
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+      >
+      <label class="side-toggle">
+        <input id="side-by-side" type="checkbox" checked>
+        Side by side
+      </label>
+    </div>
     <div class="stage">
     <div class="panes">
       <section>
@@ -438,10 +492,6 @@
                 <path d="M5 20h14"></path>
               </svg>
             </button>
-            <label class="side-toggle">
-              <input id="side-by-side" type="checkbox" checked>
-              Side by side
-            </label>
             <label class="key">
               Key
               <select id="tab-key" aria-label="Key the tab changes to"></select>

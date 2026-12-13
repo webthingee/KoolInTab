@@ -37,6 +37,37 @@
       letter-spacing: 0.01em;
     }
 
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0 0 0.4rem;
+    }
+
+    .key {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .key select {
+      font: inherit;
+      font-size: 1rem;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.35rem 0.55rem;
+    }
+
     .panes {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -48,7 +79,7 @@
     }
 
     h2 {
-      margin: 0 0 0.4rem;
+      margin: 0;
       font-size: 0.8rem;
       font-weight: 650;
       letter-spacing: 0.04em;
@@ -94,7 +125,10 @@
     #display .str { font-weight: 650; }
     #display .string-gap { white-space: pre; }
     #display .shape {
-      display: inline-block;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.45rem;
       vertical-align: middle;
       margin: 0.2rem 0.45rem 0.2rem 0;
     }
@@ -118,7 +152,13 @@
     <h1>KoolInTab</h1>
     <div class="panes">
       <section>
-        <h2>Raw</h2>
+        <div class="pane-head">
+          <h2>Raw</h2>
+          <label class="key">
+            Key
+            <select id="raw-key" aria-label="Key you are writing in"></select>
+          </label>
+        </div>
         <textarea
           id="raw"
           spellcheck="false"
@@ -129,11 +169,17 @@
         ></textarea>
       </section>
       <section>
-        <h2>Tab</h2>
+        <div class="pane-head">
+          <h2>Tab</h2>
+          <label class="key">
+            Key
+            <select id="tab-key" aria-label="Key the tab changes to"></select>
+          </label>
+        </div>
         <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
-    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. Dshape, Dmshape, Ashape, Amshape, Fshape, and Fmshape draw those grids. Ashape is A. Ashape-5 is C.</p>
+    <p class="hint">Type in Raw. ` then a string 1–6, then - and a fret. A[1] is the I chord in the A shape, F[4] is the IV chord in the F shape, and A[6] is the minor vi. BaseA[1,5,6,4] draws those degrees, all in the A shape. Raw key is what you write. Tab key is the scale it changes to.</p>
   </main>
   <script>
     const SUP = {
@@ -220,12 +266,14 @@
       let lastWasNote = false;
 
       while (i < source.length) {
-        const shape = tryParseShape(source, i);
+        const shape = tryParseBase(source, i) || tryParseDegree(source, i) || tryParseShape(source, i);
         if (shape) {
           glyphs.push({
             kind: "shape",
             shape: shape.id,
             fretLabel: shape.fretLabel,
+            dim: Boolean(shape.dim),
+            chords: shape.chords,
             ch: source.slice(i, shape.end),
             auto: false,
             fretGap: false,
@@ -331,11 +379,96 @@
     const OPEN_PITCH = [4, 9, 2, 7, 11, 4];
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-    function chordName(spec, fretLabel) {
+    function keyIndex(id) {
+      if (typeof document === "undefined") return 0;
+      const key = document.getElementById(id);
+      if (!key || key.value === "") {
+        return id === "raw-key" ? keyIndex("tab-key") : 0;
+      }
+      const index = NOTE_NAMES.indexOf(key.value);
+      return index < 0 ? 0 : index;
+    }
+
+    function scaleKeyIndex() {
+      if (typeof document === "undefined") return 0;
+      const raw = document.getElementById("raw-key");
+      if (raw && raw.value !== "") return keyIndex("raw-key");
+      return keyIndex("tab-key");
+    }
+
+    // A[1] is scale degree 1 in the A shape. Major degrees use the major grip; 2, 3, and 6 use minor.
+    const SHAPE_FAMILIES = {
+      A: { major: "ashape", minor: "amshape", string: 3 },
+      D: { major: "dshape", minor: "dmshape", string: 4 },
+      F: { major: "fshape", minor: "fmshape", string: 2 },
+    };
+    const DEGREE_STEPS = [0, 2, 4, 5, 7, 9, 11];
+    const DEGREE_QUALITY = ["major", "minor", "minor", "major", "major", "minor", "dim"];
+
+    function degreeChord(family, degree) {
+      const quality = DEGREE_QUALITY[degree - 1];
+      const pitch = (scaleKeyIndex() + DEGREE_STEPS[degree - 1]) % 12;
+      let fret = (pitch - OPEN_PITCH[family.string] + 12) % 12;
+      if (fret === 0) fret = 12;
+      return {
+        id: quality === "minor" ? family.minor : family.major,
+        fretLabel: String(fret),
+        dim: quality === "dim",
+      };
+    }
+
+    function tryParseDegree(source, i) {
+      if (i > 0 && /[A-Za-z0-9]/.test(source[i - 1])) return null;
+      const match = /^([ADFadf])\[([1-7])\](?![A-Za-z0-9])/.exec(source.slice(i));
+      if (!match) return null;
+      const chord = degreeChord(SHAPE_FAMILIES[match[1].toUpperCase()], Number(match[2]));
+      return { ...chord, end: i + match[0].length };
+    }
+
+    // BaseA[1,5,6,4] is those scale degrees, each voiced with the A shape.
+    function tryParseBase(source, i) {
+      if (i > 0 && /[A-Za-z0-9]/.test(source[i - 1])) return null;
+      const match = /^Base([ADFadf])\[([1-7](?:\s*,\s*[1-7])*)\](?![A-Za-z0-9])/i.exec(source.slice(i));
+      if (!match) return null;
+      const family = SHAPE_FAMILIES[match[1].toUpperCase()];
+      const chords = match[2].split(/\s*,\s*/).map((degree) => degreeChord(family, Number(degree)));
+      return { chords, end: i + match[0].length };
+    }
+
+    function keySemitones() {
+      if (typeof document === "undefined") return 0;
+      return keyIndex("tab-key") - keyIndex("raw-key");
+    }
+
+    function transposeFret(fret) {
+      let next = Number(fret) + keySemitones();
+      while (next < 0) next += 12;
+      return next;
+    }
+
+    function chordName(spec, fretLabel, dim) {
       if (!fretLabel) return "";
       const placed = rootPlacement(spec);
       const note = NOTE_NAMES[(OPEN_PITCH[placed.string] + Number(fretLabel)) % 12];
+      if (dim) return note + "dim";
       return spec.minor ? note + "m" : note;
+    }
+
+    // Same note an octave down, when every finger in the grip is still on a fret.
+    function lowestRootFret(spec, fret) {
+      let next = Number(fret);
+      if (!Number.isFinite(next)) return next;
+      const placed = rootPlacement(spec);
+      const offsets = spec.marks
+        .filter((mark) => typeof mark === "number")
+        .map((mark) => mark - placed.fret);
+      if (!offsets.includes(0)) offsets.push(0);
+      while (next >= 12) {
+        const lower = next - 12;
+        if (!offsets.every((offset) => lower + offset >= 1)) break;
+        next = lower;
+      }
+      return next;
     }
 
     // Slide the shape so a 1st or 2nd fret root lands on that row. Higher frets stay in the template.
@@ -402,10 +535,10 @@
     const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
     const display = typeof document !== "undefined" ? document.getElementById("display") : null;
 
-    function shapeSvg(id, fretLabel) {
+    function shapeSvg(id, fretLabel, dim) {
       const spec = SHAPES[id];
       const placed = rootPlacement(spec);
-      const fretText = fretLabel || String(spec.openFret);
+      const fretText = String(lowestRootFret(spec, transposeFret(fretLabel || spec.openFret)));
       const ns = "http://www.w3.org/2000/svg";
       const fretCount = 4;
       const padX = 24;
@@ -416,7 +549,7 @@
       const top = (rootAboveNut ? 18 : 0) + 16 + nameGap;
       const shift = shapeShift(spec, fretText);
       const at = (mark) => mark + shift;
-      const name = chordName(spec, fretText);
+      const name = chordName(spec, fretText, dim);
       const strings = spec.marks.length;
       const width = padX * 2 + gapX * (strings - 1);
       const height = top + gapY * fretCount + 8;
@@ -427,7 +560,6 @@
       svg.setAttribute("width", String(width));
       svg.setAttribute("height", String(height));
       svg.setAttribute("role", "img");
-      const stringNames = ["low E", "A", "D", "G", "B", "high E"];
       svg.setAttribute(
         "aria-label",
         name ? `${name} chord` : spec.label,
@@ -532,7 +664,8 @@
         span.className = "shape";
         span.dataset.before = String(g.before);
         span.dataset.pos = String(g.pos);
-        span.append(shapeSvg(g.shape, g.fretLabel));
+        const chords = g.chords || [{ id: g.shape, fretLabel: g.fretLabel, dim: g.dim }];
+        for (const chord of chords) span.append(shapeSvg(chord.id, chord.fretLabel, chord.dim));
         return span;
       }
       if (g.kind === "nl") {
@@ -561,17 +694,41 @@
       }
       delete display.dataset.empty;
       let sup = null;
-      for (const g of glyphs) {
-        if (g.kind === "fret" || g.fretGap) {
+      let i = 0;
+      while (i < glyphs.length) {
+        const g = glyphs[i];
+        if (g.kind === "fret") {
+          const start = i;
+          let digits = "";
+          while (i < glyphs.length && glyphs[i].kind === "fret") {
+            digits += glyphs[i].ch;
+            i += 1;
+          }
+          const shown = String(transposeFret(digits));
+          if (!sup) {
+            sup = document.createElement("sup");
+            display.append(sup);
+          }
+          const span = document.createElement("span");
+          span.className = "fret";
+          span.dataset.before = String(glyphs[start].before);
+          span.dataset.pos = String(glyphs[i - 1].pos);
+          span.textContent = shown;
+          sup.append(span);
+          continue;
+        }
+        if (g.fretGap) {
           if (!sup) {
             sup = document.createElement("sup");
             display.append(sup);
           }
           sup.append(glyphEl(g));
+          i += 1;
           continue;
         }
         sup = null;
         display.append(glyphEl(g));
+        i += 1;
       }
     }
 
@@ -600,6 +757,23 @@
     }
 
     function init() {
+      for (const id of ["raw-key", "tab-key"]) {
+        const key = document.getElementById(id);
+        if (id === "raw-key") {
+          const none = document.createElement("option");
+          none.value = "";
+          none.textContent = "None";
+          key.append(none);
+        }
+        for (const note of NOTE_NAMES) {
+          const option = document.createElement("option");
+          option.value = note;
+          option.textContent = note;
+          key.append(option);
+        }
+        key.value = "C";
+        key.addEventListener("change", render);
+      }
       raw.addEventListener("input", render);
 
       display.addEventListener("copy", (event) => {

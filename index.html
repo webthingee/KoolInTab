@@ -540,8 +540,8 @@
     }
 
     .tab-view.charts-half .shape {
-      gap: 0.18rem 0.22rem;
-      margin: 0.1rem 0.22rem 0.1rem 0;
+      gap: 0.2625rem 0.3375rem;
+      margin: 0.15rem 0.3375rem 0.15rem 0;
     }
 
     #display[data-empty="true"]::before {
@@ -671,13 +671,13 @@
           </button>
           <div id="options-menu" class="library-menu options-menu" hidden>
             <label class="options-row" title="Show Raw and Tab side by side. Off puts Tab above Raw.">
-              <span class="options-label">Side by side</span>
+              <span class="options-label">Side By Side</span>
               <span class="side-toggle">
                 <input id="side-by-side" type="checkbox" checked>
               </span>
             </label>
-            <label class="options-row" title="Draw chord charts at half size">
-              <span class="options-label">Half Size Chords</span>
+            <label class="options-row" title="Draw chord charts at three quarters of the normal size">
+              <span class="options-label">Small Chords</span>
               <span class="side-toggle">
                 <input id="charts-half" type="checkbox">
               </span>
@@ -787,7 +787,7 @@
           </article>
           <article>
             <h2>Options</h2>
-            <p>Side by side starts on, with Raw and Tab next to each other. Off puts Tab above Raw. Half Size Chords starts off. On draws the charts at half size.</p>
+            <p>Side By Side starts on, with Raw and Tab next to each other. Off puts Tab above Raw. Small Chords starts off. On draws the charts at three quarters of the normal size.</p>
           </article>
         </div>
       </section>
@@ -1246,7 +1246,7 @@
       const sx = (index) => padX + index * gapX;
       const fy = (fret) => top + fret * gapY;
       const svg = document.createElementNS(ns, "svg");
-      const scale = halfCharts ? 0.5 : 1;
+      const scale = halfCharts ? 0.75 : 1;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       svg.setAttribute("width", String(width * scale));
       svg.setAttribute("height", String(height * scale));

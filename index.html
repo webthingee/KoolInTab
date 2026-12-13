@@ -91,7 +91,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.75rem;
       margin: 0 0 0.4rem;
     }
 
@@ -174,11 +175,49 @@
       padding-top: 0.85rem;
     }
 
-    .tab-tools {
+    .pane-tools {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
+      flex: 1 1 12rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.45rem 0.75rem;
+      min-width: 0;
+      max-width: 100%;
       margin-left: auto;
+    }
+
+    .download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 1.85rem;
+      height: 1.85rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .download svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .download:hover { color: var(--ink); }
+
+    .download:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
     }
 
     .side-toggle {
@@ -190,6 +229,7 @@
       font-weight: 650;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      white-space: nowrap;
       cursor: pointer;
       user-select: none;
     }
@@ -272,18 +312,24 @@
       outline-offset: 2px;
     }
 
-    #display {
-      overflow: auto;
+    #display { overflow: auto; }
+
+    .tab-view {
+      box-sizing: border-box;
+      padding: 1rem 1.1rem;
+      background: #fff;
+      color: #1c1915;
+      font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
       font-size: 1.6rem;
       line-height: 1.9;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
 
-    #display sup { font-size: 0.72em; }
-    #display .str { font-weight: 650; }
-    #display .string-gap { white-space: pre; }
-    #display .shape {
+    .tab-view sup { font-size: 0.72em; }
+    .tab-view .str { font-weight: 650; }
+    .tab-view .string-gap { white-space: pre; }
+    .tab-view .shape {
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
@@ -358,10 +404,19 @@
       <section>
         <div class="pane-head">
           <h2>Raw</h2>
-          <label class="key">
-            Key
-            <select id="raw-key" aria-label="Key you are writing in"></select>
-          </label>
+          <div class="pane-tools">
+            <button type="button" class="download" id="download-raw" aria-label="Download raw markdown" title="Download .md">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v10"></path>
+                <path d="M8 10l4 4 4-4"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+            </button>
+            <label class="key">
+              Key
+              <select id="raw-key" aria-label="Key you are writing in"></select>
+            </label>
+          </div>
         </div>
         <textarea
           id="raw"
@@ -375,7 +430,14 @@
       <section>
         <div class="pane-head">
           <h2>Tab</h2>
-          <div class="tab-tools">
+          <div class="pane-tools">
+            <button type="button" class="download" id="download-tab" aria-label="Download tab image" title="Download .png">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v10"></path>
+                <path d="M8 10l4 4 4-4"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+            </button>
             <label class="side-toggle">
               <input id="side-by-side" type="checkbox" checked>
               Side by side
@@ -386,7 +448,7 @@
             </label>
           </div>
         </div>
-        <div id="display" tabindex="0" aria-label="Rendered guitar tab"></div>
+        <div id="display" class="tab-view" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
     </div>
@@ -1086,6 +1148,114 @@
       sideBySide.addEventListener("change", () => {
         stage.classList.toggle("stacked", !sideBySide.checked);
       });
+
+      function download(filename, type, contents) {
+        const blob = contents instanceof Blob ? contents : new Blob([contents], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function paintVars(root) {
+        const colors = {
+          "var(--mark)": "#1c1915",
+          "var(--sheet)": "#ffffff",
+          "var(--on-mark)": "#ffffff",
+        };
+        for (const el of root.querySelectorAll("[stroke], [fill]")) {
+          for (const name of ["stroke", "fill"]) {
+            const value = el.getAttribute(name);
+            if (value && colors[value]) el.setAttribute(name, colors[value]);
+          }
+        }
+      }
+
+      function loadSvgImage(svg) {
+        const painted = svg.cloneNode(true);
+        paintVars(painted);
+        const xml = new XMLSerializer().serializeToString(painted);
+        const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+        const img = new Image();
+        return new Promise((resolve, reject) => {
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("chord"));
+          };
+          img.src = url;
+        });
+      }
+
+      async function downloadTab() {
+        if (display.dataset.empty === "true") return;
+        const width = display.clientWidth;
+        const clone = display.cloneNode(true);
+        clone.removeAttribute("id");
+        clone.removeAttribute("tabindex");
+        clone.removeAttribute("aria-label");
+        clone.style.width = width + "px";
+        clone.style.minHeight = "0";
+        clone.style.height = "auto";
+        clone.style.flex = "none";
+        clone.style.border = "0";
+        clone.style.margin = "0";
+        clone.style.overflow = "visible";
+        clone.style.position = "fixed";
+        clone.style.left = "-10000px";
+        clone.style.top = "0";
+        document.body.append(clone);
+        const box = clone.getBoundingClientRect();
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(box.width * scale);
+        canvas.height = Math.ceil(box.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        for (const el of clone.querySelectorAll("span")) {
+          if (el.classList.contains("shape") || el.querySelector("span")) continue;
+          const text = el.textContent;
+          if (!text) continue;
+          const rect = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          const weight = Number(cs.fontWeight) >= 600 ? "700" : "400";
+          ctx.font = `${weight} ${cs.fontSize} ${cs.fontFamily}`;
+          ctx.fillStyle = "#1c1915";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, rect.left - box.left, rect.top - box.top + rect.height / 2);
+        }
+        for (const svg of clone.querySelectorAll("svg")) {
+          const rect = svg.getBoundingClientRect();
+          const img = await loadSvgImage(svg);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(
+            img,
+            (rect.left - box.left) * scale,
+            (rect.top - box.top) * scale,
+            rect.width * scale,
+            rect.height * scale,
+          );
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        }
+        clone.remove();
+        const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (png) download("koolintab-tab.png", "image/png", png);
+      }
+
+      document.getElementById("download-raw").addEventListener("click", () => {
+        download("koolintab-raw.md", "text/markdown;charset=utf-8", raw.value);
+      });
+
+      document.getElementById("download-tab").addEventListener("click", downloadTab);
 
       raw.addEventListener("input", render);
 

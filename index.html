@@ -761,7 +761,7 @@
             <label class="options-row" title="Draw chord charts at three quarters of the normal size">
               <span class="options-label">Small Chords</span>
               <span class="side-toggle">
-                <input id="charts-half" type="checkbox">
+                <input id="charts-half" type="checkbox" checked>
               </span>
             </label>
           </div>
@@ -813,7 +813,7 @@
             </label>
           </div>
         </div>
-        <div id="display" class="tab-view" tabindex="0" aria-label="Rendered guitar tab"></div>
+        <div id="display" class="tab-view charts-half" tabindex="0" aria-label="Rendered guitar tab"></div>
       </section>
     </div>
     </div>
@@ -869,7 +869,7 @@
           </article>
           <article>
             <h2>Options</h2>
-            <p>Side By Side starts on, with Raw and Tab next to each other. Off puts Tab above Raw. Small Chords starts off. On draws the charts at three quarters of the normal size.</p>
+            <p>Side By Side starts on, with Raw and Tab next to each other. Off puts Tab above Raw. Small Chords starts on, drawing the charts at three quarters of the normal size. Off draws them at the normal size.</p>
           </article>
         </div>
       </section>
@@ -1305,7 +1305,7 @@
     const raw = typeof document !== "undefined" ? document.getElementById("raw") : null;
     const display = typeof document !== "undefined" ? document.getElementById("display") : null;
 
-    let halfCharts = false;
+    let halfCharts = true;
 
     function shapeSvg(id, fretLabel, dim, absolute) {
       const spec = SHAPES[id];

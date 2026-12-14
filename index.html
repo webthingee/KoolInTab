@@ -186,7 +186,8 @@
     }
 
     .library,
-    .options { position: relative; }
+    .options,
+    .exports { position: relative; }
 
     .library-menu {
       position: absolute;
@@ -284,9 +285,33 @@
       outline-offset: 2px;
     }
 
-    .options-menu {
+    .options-menu,
+    .export-menu {
       width: max-content;
       max-width: min(22rem, 80vw);
+    }
+
+    .export-item {
+      appearance: none;
+      margin: 0;
+      padding: 0.5rem 0.7rem;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .export-item:hover { background: rgba(255, 255, 255, 0.06); }
+
+    .export-item:focus-visible {
+      outline: 2px solid var(--accent-amber);
+      outline-offset: 2px;
     }
 
     .options-row {
@@ -611,6 +636,63 @@
       border-radius: 4px;
       padding: 0.05rem 0.28rem;
     }
+
+    @page { margin: 0.5in; }
+
+    @media print {
+      body.printing-tab,
+      body.printing-tab main,
+      body.printing-tab .stage,
+      body.printing-tab .panes,
+      body.printing-tab .panes > section,
+      body.printing-tab #display {
+        background: #fff !important;
+        color: #1c1915 !important;
+        box-shadow: none !important;
+      }
+
+      body.printing-tab header,
+      body.printing-tab .titlebar,
+      body.printing-tab .section-head,
+      body.printing-tab .guide,
+      body.printing-tab .pane-head,
+      body.printing-tab .panes > section:first-child {
+        display: none !important;
+      }
+
+      body.printing-tab main {
+        width: auto;
+        margin: 0;
+      }
+
+      body.printing-tab .stage {
+        border: 0;
+        padding: 0;
+        border-radius: 0;
+      }
+
+      body.printing-tab .panes,
+      body.printing-tab .panes > section {
+        display: block;
+        padding: 0;
+        border: 0;
+      }
+
+      body.printing-tab #display {
+        overflow: visible;
+        height: auto;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+      }
+
+      body.printing-tab .shape,
+      body.printing-tab .slur-run {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
   </style>
 </head>
 <body>
@@ -684,6 +766,20 @@
             </label>
           </div>
         </div>
+        <div class="exports">
+          <button type="button" class="download" id="export-button" aria-label="Download" title="Download" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v10"></path>
+              <path d="M8 10l4 4 4-4"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </button>
+          <div id="export-menu" class="library-menu export-menu" hidden>
+            <button type="button" class="export-item" id="export-raw" title="Download Raw as markdown">RAW .md</button>
+            <button type="button" class="export-item" id="export-png" title="Download the tab as a PNG">TAB .png</button>
+            <button type="button" class="export-item" id="export-pdf" title="Print the tab as a PDF">TAB .pdf</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="stage">
@@ -692,13 +788,6 @@
         <div class="pane-head">
           <h2>Raw</h2>
           <div class="pane-tools">
-            <button type="button" class="download" id="download-raw" aria-label="Download Raw as markdown" title="Download Raw as .md">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 4v10"></path>
-                <path d="M8 10l4 4 4-4"></path>
-                <path d="M5 20h14"></path>
-              </svg>
-            </button>
             <label class="key">
               Key
               <select id="raw-key" aria-label="Key you are writing in"></select>
@@ -718,13 +807,6 @@
         <div class="pane-head">
           <h2>Tab</h2>
           <div class="pane-tools">
-            <button type="button" class="download" id="download-tab" aria-label="Download the tab as an image" title="Download the tab as a PNG">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 4v10"></path>
-                <path d="M8 10l4 4 4-4"></path>
-                <path d="M5 20h14"></path>
-              </svg>
-            </button>
             <label class="key">
               Key
               <select id="tab-key" aria-label="Key the tab changes to"></select>
@@ -783,7 +865,7 @@
           </article>
           <article>
             <h2>Download</h2>
-            <p>Raw downloads as <code>.md</code>, ready to paste back. The tab downloads as a PNG of the notation and chord charts. Both use the piece name.</p>
+            <p>Download, beside Options, saves Raw as <code>.md</code>, ready to paste back, the tab as a PNG, or opens a print dialog for a PDF of the notation and chord charts. Each uses the piece name.</p>
           </article>
           <article>
             <h2>Options</h2>
@@ -1691,6 +1773,7 @@
 
       function openLibrary() {
         closeOptions();
+        closeExport();
         renderLibraryMenu();
         libraryMenu.hidden = false;
         libraryButton.setAttribute("aria-expanded", "true");
@@ -1834,6 +1917,7 @@
 
       function openOptions() {
         closeLibrary();
+        closeExport();
         optionsMenu.hidden = false;
         optionsButton.setAttribute("aria-expanded", "true");
       }
@@ -1854,9 +1938,30 @@
         render();
       });
 
+      const exportButton = document.getElementById("export-button");
+      const exportMenu = document.getElementById("export-menu");
+
+      function openExport() {
+        closeLibrary();
+        closeOptions();
+        exportMenu.hidden = false;
+        exportButton.setAttribute("aria-expanded", "true");
+      }
+
+      function closeExport() {
+        exportMenu.hidden = true;
+        exportButton.setAttribute("aria-expanded", "false");
+      }
+
+      exportButton.addEventListener("click", () => {
+        if (exportMenu.hidden) openExport();
+        else closeExport();
+      });
+
       document.addEventListener("click", (event) => {
         if (!libraryMenu.hidden && !event.target.closest(".library")) closeLibrary();
         if (!optionsMenu.hidden && !event.target.closest(".options")) closeOptions();
+        if (!exportMenu.hidden && !event.target.closest(".exports")) closeExport();
       });
 
       document.addEventListener("keydown", (event) => {
@@ -1868,6 +1973,10 @@
         if (!optionsMenu.hidden) {
           closeOptions();
           optionsButton.focus();
+        }
+        if (!exportMenu.hidden) {
+          closeExport();
+          exportButton.focus();
         }
       });
 
@@ -1991,11 +2100,36 @@
         if (png) download(downloadFilename("png", "koolintab-tab.png"), "image/png", png);
       }
 
-      document.getElementById("download-raw").addEventListener("click", () => {
+      function printTab() {
+        if (display.dataset.empty === "true") return;
+        const previousTitle = document.title;
+        document.title = downloadFilename("pdf", "koolintab-tab.pdf").replace(/\.pdf$/i, "");
+        document.body.classList.add("printing-tab");
+        display.style.width = display.clientWidth + "px";
+        const cleanup = () => {
+          document.body.classList.remove("printing-tab");
+          display.style.width = "";
+          document.title = previousTitle;
+          window.removeEventListener("afterprint", cleanup);
+        };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+      }
+
+      document.getElementById("export-raw").addEventListener("click", () => {
+        closeExport();
         download(downloadFilename("md", "koolintab-raw.md"), "text/markdown;charset=utf-8", raw.value);
       });
 
-      document.getElementById("download-tab").addEventListener("click", downloadTab);
+      document.getElementById("export-png").addEventListener("click", () => {
+        closeExport();
+        downloadTab();
+      });
+
+      document.getElementById("export-pdf").addEventListener("click", () => {
+        closeExport();
+        printTab();
+      });
 
       raw.addEventListener("input", onPieceEdit);
 

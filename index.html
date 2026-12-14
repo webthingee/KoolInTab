@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KoolInTab</title>
+  <link rel="icon" href="images/kooltabmanfav.jpeg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
@@ -74,6 +75,27 @@
       flex-wrap: wrap;
       gap: 1rem 1.5rem;
       margin-bottom: 0.95rem;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .brand-title img {
+      width: 6.25rem;
+      height: 6.25rem;
+      flex: none;
+      object-fit: contain;
+    }
+
+    @media (max-width: 420px) {
+      .brand-title img {
+        width: 4.5rem;
+        height: 4.5rem;
+      }
     }
 
     .support {
@@ -699,9 +721,12 @@
   <main>
     <header>
       <div class="brand">
-        <div>
-          <p class="kicker">Guitar shorthand</p>
-          <h1>Kool<em>InTab</em></h1>
+        <div class="brand-title">
+          <img src="images/kooltabman.png" alt="KoolTab man" width="1024" height="1024">
+          <div>
+            <p class="kicker">Guitar shorthand</p>
+            <h1>Kool<em>InTab</em></h1>
+          </div>
         </div>
         <div class="support">
           <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="RI82k9slSo" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script>

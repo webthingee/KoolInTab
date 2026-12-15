@@ -71,10 +71,9 @@
     .brand {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 1rem 1.5rem;
-      margin-bottom: 0.95rem;
+      gap: 1rem 2rem;
+      margin-bottom: 1.75rem;
     }
 
     .brand-title {
@@ -98,13 +97,9 @@
       }
     }
 
-    .support {
-      display: flex;
-      flex: 0 0 auto;
-    }
-
     .lead {
-      margin: 0 0 1.75rem;
+      margin: 0 0 0 auto;
+      flex: 0 1 28rem;
       color: var(--muted);
       font-size: 0.95rem;
       line-height: 1.45;
@@ -674,6 +669,8 @@
       }
 
       body.printing-tab header,
+      body.printing-tab .floatingchat-container-wrap,
+      body.printing-tab .floatingchat-container-wrap-mobi,
       body.printing-tab .titlebar,
       body.printing-tab .section-head,
       body.printing-tab .guide,
@@ -728,11 +725,8 @@
             <h1>Kool<em>InTab</em></h1>
           </div>
         </div>
-        <div class="support">
-          <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="RI82k9slSo" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script>
-        </div>
+        <p class="lead">Write in Raw (shorthand below), get Tab that includes inline tab notation, chord charts, then save as needed.</p>
       </div>
-      <p class="lead">Write in Raw (shorthand below), get Tab that includes inline tab notation, chord charts, then save as needed.</p>
     </header>
     <div class="titlebar">
       <input
@@ -758,6 +752,7 @@
           </button>
           <div id="library-menu" class="library-menu" hidden>
             <button type="button" class="library-new" id="library-new" title="Start a blank piece">New</button>
+            <button type="button" class="library-new" id="library-sample" title="Load a short sample piece">Sample</button>
             <button type="button" class="library-new" id="library-download" title="Download saved pieces as a JSON file named for this piece">Download</button>
             <button type="button" class="library-new" id="library-upload" title="Upload a JSON file of saved pieces">Upload</button>
             <input id="library-file" type="file" accept="application/json,.json" hidden>
@@ -856,7 +851,11 @@
           </article>
           <article>
             <h2>Shapes</h2>
-            <p><code>Dshape</code> <code>Dmshape</code> <code>Ashape</code> <code>Amshape</code> <code>Fshape</code> <code>Fmshape</code> draw that grip. <code>Ashape-5</code> puts 5 on the root and names the chord. A root at fret 15 drops to 3 when the grip still fits.</p>
+            <p>Major grips are <code>Dshape</code> <code>Ashape</code> <code>Fshape</code>. Minor grips are <code>Dmshape</code> <code>Amshape</code> <code>Fmshape</code>.</p>
+          </article>
+          <article>
+            <h2>Fret</h2>
+            <p><code>Ashape-5</code> puts 5 on the root and names the chord. A root at fret 15 drops to 3 when the grip still fits. Notes behind the root may be open strings.</p>
           </article>
           <article>
             <h2>Keys</h2>
@@ -870,6 +869,14 @@
           <article>
             <h2>Degrees</h2>
             <p><code>A[1]</code> is degree 1 in the A shape. In C that is C, the same as <code>Ashape-5</code>. <code>F[4]</code> is F, and <code>A[6]</code> is Am. Degrees 1, 4, and 5 are major. Degrees 2, 3, and 6 are minor. Degree 7 is diminished.</p>
+          </article>
+          <article>
+            <h2>Note name</h2>
+            <p><code>Ashape-D</code> puts that grip on a D root. <code>Dshape</code> and <code>Fshape</code> work the same way.</p>
+          </article>
+          <article>
+            <h2>Numerals</h2>
+            <p><code>Ashape-I</code> takes degree 1 from the Raw key. In C that is C, and <code>Ashape-IV</code> is F. <code>Ashape-III</code> is Em. II and VI are minor, and VII is diminished.</p>
           </article>
           <article>
             <h2>One shape</h2>
@@ -886,7 +893,7 @@
         <div class="docs">
           <article>
             <h2>Save</h2>
-            <p>Give the piece a name and it stays in this browser, with the Raw text and both keys. Open it again from the list. New starts a blank piece. Download saves that list as JSON under the piece name, and Upload brings the file back.</p>
+            <p>Give the piece a name and it stays in this browser, with the Raw text and both keys. Open it again from the list. New starts a blank piece. Sample loads a short piece in C. Download saves that list as JSON under the piece name, and Upload brings the file back.</p>
           </article>
           <article>
             <h2>Download</h2>
@@ -1191,20 +1198,11 @@
       return spec.minor ? note + "m" : note;
     }
 
-    // Same note an octave down, when every finger in the grip is still on a fret.
+    // Same note an octave down. The root stays on a fret. Notes behind it may be open.
     function lowestRootFret(spec, fret) {
       let next = Number(fret);
       if (!Number.isFinite(next)) return next;
-      const placed = rootPlacement(spec);
-      const offsets = spec.marks
-        .filter((mark) => typeof mark === "number")
-        .map((mark) => mark - placed.fret);
-      if (!offsets.includes(0)) offsets.push(0);
-      while (next >= 12) {
-        const lower = next - 12;
-        if (!offsets.every((offset) => lower + offset >= 1)) break;
-        next = lower;
-      }
+      while (next >= 12 && gripFits(spec, next - 12)) next -= 12;
       return next;
     }
 
@@ -1218,7 +1216,7 @@
     }
 
     function gripFits(spec, fret) {
-      return rootOffsets(spec).every((offset) => fret + offset >= 1);
+      return rootOffsets(spec).every((offset) => fret + offset >= (offset >= 0 ? 1 : 0));
     }
 
     // Octaves of this root that still keep every finger on a fret.
@@ -1292,16 +1290,38 @@
       };
     }
 
+    function fretForPitch(spec, pitch) {
+      const placed = rootPlacement(spec);
+      let fret = (pitch - OPEN_PITCH[placed.string] + 12) % 12;
+      if (fret === 0) fret = 12;
+      return String(fret);
+    }
+
+    const ROMAN_DEGREE = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7 };
+
     function tryParseShape(source, i) {
       if (i > 0 && /[A-Za-z0-9]/.test(source[i - 1])) return null;
       const names = Object.values(SHAPES)
         .map((spec) => spec.token)
         .sort((a, b) => b.length - a.length)
         .join("|");
-      const match = new RegExp("^(" + names + ")(?:-(\\d+))?(?![A-Za-z0-9])", "i").exec(source.slice(i));
+      const match = new RegExp("^(" + names + ")(?:-(\\d+|[A-G]#?|VII|VI|IV|III|II|V|I))?(?![A-Za-z0-9])", "i").exec(source.slice(i));
       if (!match) return null;
       const id = Object.keys(SHAPES).find((key) => SHAPES[key].token.toLowerCase() === match[1].toLowerCase());
-      return { id, fretLabel: match[2] || null, end: i + match[0].length };
+      let fretLabel = match[2] || null;
+      const roman = fretLabel && ROMAN_DEGREE[fretLabel.toUpperCase()];
+      if (roman) {
+        const family = Object.values(SHAPE_FAMILIES).find((item) => item.major === id || item.minor === id);
+        const chord = degreeChord(family, roman);
+        return { id: chord.id, fretLabel: chord.fretLabel, dim: chord.dim, end: i + match[0].length };
+      }
+      if (fretLabel && /[A-G]/i.test(fretLabel)) {
+        const note = fretLabel[0].toUpperCase() + fretLabel.slice(1);
+        const pitch = NOTE_NAMES.indexOf(note);
+        if (pitch < 0) return null;
+        fretLabel = fretForPitch(SHAPES[id], pitch);
+      }
+      return { id, fretLabel, end: i + match[0].length };
     }
 
     function glyphsToUnicode(glyphs, a = 0, b = Infinity) {
@@ -1337,15 +1357,17 @@
       const placed = rootPlacement(spec);
       const fretText = String(absolute ? fretLabel : lowestRootFret(spec, transposeFret(fretLabel || spec.openFret)));
       const ns = "http://www.w3.org/2000/svg";
-      const fretCount = 4;
       const padX = 24;
       const gapX = 18;
       const gapY = 24;
-      const rootAboveNut = placed.hollow && placed.fret <= 0;
-      const nameGap = 6;
-      const top = (rootAboveNut ? 18 : 0) + 16 + nameGap;
       const shift = shapeShift(spec, fretText);
       const at = (mark) => mark + shift;
+      const openStrings = spec.marks.flatMap((mark, string) => (typeof mark === "number" && at(mark) === 0 ? [string] : []));
+      const fretCount = openStrings.length ? 3 : 4;
+      const openGap = openStrings.length ? 18 : 0;
+      const rootAboveNut = placed.hollow && placed.fret <= 0;
+      const nameGap = 6;
+      const top = (rootAboveNut ? 18 : 0) + openGap + 16 + nameGap;
       const name = chordName(spec, fretText, dim);
       const strings = spec.marks.length;
       const width = padX * 2 + gapX * (strings - 1);
@@ -1385,7 +1407,7 @@
       if (name) {
         const title = document.createElementNS(ns, "text");
         title.setAttribute("x", width / 2);
-        title.setAttribute("y", top - nameGap);
+        title.setAttribute("y", top - nameGap - openGap);
         title.setAttribute("text-anchor", "middle");
         title.setAttribute("font-size", "16");
         title.setAttribute("font-family", "\"DM Sans\", ui-sans-serif, system-ui, sans-serif");
@@ -1433,6 +1455,17 @@
         text.textContent = fretText;
         svg.append(text);
       };
+
+      openStrings.forEach((string) => {
+        const ring = document.createElementNS(ns, "circle");
+        ring.setAttribute("cx", sx(string));
+        ring.setAttribute("cy", top - 9);
+        ring.setAttribute("r", "5");
+        ring.setAttribute("fill", "var(--sheet)");
+        ring.setAttribute("stroke", "var(--mark)");
+        ring.setAttribute("stroke-width", "1.6");
+        svg.append(ring);
+      });
 
       spec.marks.forEach((mark, string) => {
         if (typeof mark !== "number" || at(mark) <= 0) return;
@@ -1864,6 +1897,33 @@
         pieceName.focus();
       });
 
+      const SAMPLE_NAME = "Sample";
+      const SAMPLE_RAW = [
+        "BaseA[1,5,6,4]",
+        "`3-11--9 `2-8-10 A[1]",
+        "`2-8-6 `3-7 A[5]",
+        "`1-5-8 `2-5 A[6]",
+        "`2-6-5 `3-5 A[4]",
+      ].join("\n");
+
+      document.getElementById("library-sample").addEventListener("click", () => {
+        const existing = readLibrary().pieces.find((piece) => piece.name === SAMPLE_NAME);
+        if (existing) {
+          openPiece(existing.id);
+          return;
+        }
+        currentId = null;
+        pieceName.value = SAMPLE_NAME;
+        raw.value = SAMPLE_RAW;
+        rawKey.value = "C";
+        tabKey.value = "C";
+        markName(false);
+        savePiece();
+        closeLibrary();
+        render();
+        raw.focus();
+      });
+
       const libraryUpload = document.getElementById("library-upload");
       const libraryFile = document.getElementById("library-file");
       const uploadTitle = libraryUpload.title;
@@ -2176,6 +2236,15 @@
     }
 
     if (typeof document !== "undefined") init();
+  </script>
+  <script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
+  <script>
+    kofiWidgetOverlay.draw("weblife", {
+      "type": "floating-chat",
+      "floating-chat.donateButton.text": "Tip Me",
+      "floating-chat.donateButton.background-color": "#fcbf47",
+      "floating-chat.donateButton.text-color": "#323842"
+    });
   </script>
 </body>
 </html>
